@@ -41,6 +41,8 @@ For building the app itself (Firebase setup, emulators, security rules) and sett
 
 For letting your site store users' files, see [Private Cloud Storage for a Next.js Site on Firebase App Hosting](https://github.com/ImmuneMoon/Private-Cloud-Storage-for-Firebase-App-Hosting). It uses the same Blaze plan, `apphosting.yaml` and deploys as this guide.
 
+Need a server that keeps connections open, such as a WebSocket server, on an address like `live.example.com`? See [Run a Small Server on Google Cloud Run with a Custom Domain](https://github.com/ImmuneMoon/Cloud-Run-Server-with-a-Custom-Domain). It runs in the same project, with its address in the same Cloudflare DNS.
+
 Putting a portfolio online? [Web Developer Careers, Portfolio and Freelancing](https://github.com/ImmuneMoon/Web-Developer-Careers-Portfolio-and-Freelancing#32-putting-it-online) covers what a portfolio site should show and where to host it.
 
 ---

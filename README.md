@@ -38,6 +38,7 @@ Download the PDF above, or read on below. Read **Before You Start**, then work t
 - Section 10.2 is only if you also want to release from Google Antigravity IDE.
 - Section 11 is only if you use GitHub Actions in a private repository.
 - Section 13 is only if your site's server calls Cloudflare's API.
+- Section 14 is only if you want jobs run on a schedule by Google Cloud.
 
 For building the app itself (Firebase setup, emulators, security rules) and setting up Antigravity for Firebase, see the companion guide, [Building Firebase Apps in Google Antigravity IDE](https://github.com/ImmuneMoon/Building-Firebase-Apps-in-Google-Antigravity-IDE).
 
@@ -53,7 +54,7 @@ Putting a portfolio online? [Web Developer Careers, Portfolio and Freelancing](h
 
 A step-by-step guide to publishing a website on **Firebase App Hosting** under your own domain. It starts from a domain registered at **Squarespace**, moves its DNS to **Cloudflare**, puts your code on **GitHub**, and ends with a live site on `https://example.com` (and, if you want one, a second address like `https://app.example.com`) with sign-in working.
 
-It is written for someone who has never done this before. Every step says where to click, what you should see, and what to do when you don't see it. The snags that cost hours the first time are written in where they happen, and gathered again in [Troubleshooting](#14-troubleshooting).
+It is written for someone who has never done this before. Every step says where to click, what you should see, and what to do when you don't see it. The snags that cost hours the first time are written in where they happen, and gathered again in [Troubleshooting](#15-troubleshooting).
 
 > **Building the app itself?** This guide starts from a working app. For setting up a Firebase app, the emulators, security rules and the App Hosting basics, see the companion guide, [Building Firebase Apps in Google Antigravity IDE](https://github.com/ImmuneMoon/Building-Firebase-Apps-in-Google-Antigravity-IDE).
 
@@ -82,8 +83,9 @@ Throughout, replace:
 11. [GitHub Actions on a Private Repository](#11-github-actions-on-a-private-repository)
 12. [Signing In the GitHub Command Line](#12-signing-in-the-github-command-line)
 13. [Give Your Site a Cloudflare API Token](#13-give-your-site-a-cloudflare-api-token)
-14. [Troubleshooting](#14-troubleshooting)
-15. [Sources](#15-sources)
+14. [Run a Scheduled Job with Cloud Scheduler](#14-run-a-scheduled-job-with-cloud-scheduler)
+15. [Troubleshooting](#15-troubleshooting)
+16. [Sources](#16-sources)
 
 ---
 
@@ -178,7 +180,7 @@ A Squarespace domain comes with records pointing at Squarespace's own website se
 | **TXT `_domainkey`** (`v=DKIM1; p=`) | the same idea, for signed mail |
 | **MX** records, if any | where your domain's email goes. Keep them if you use email at this domain. |
 
-Together, the three TXT records stop anyone sending fake email "from" your domain when it has no email of its own. If you later add real email, they need changing in the same go (see [Troubleshooting](#14-troubleshooting)).
+Together, the three TXT records stop anyone sending fake email "from" your domain when it has no email of its own. If you later add real email, they need changing in the same go (see [Troubleshooting](#15-troubleshooting)).
 
 > **Not sure what a record is?** Leave it, finish the guide, and come back to it. Deleting an email record you need breaks your email; leaving an unused one breaks nothing.
 
@@ -331,7 +333,7 @@ If your site has accounts:
    - **`localhost` isn't authorized by default** in projects created since April 2025. Add it too if you sign in while testing on your own computer.
    - You only need the addresses where people sign in. A second address that never shows a sign-in form doesn't need adding.
 
-For Google sign-in on your own domain, a **pop-up** sign-in (`signInWithPopup` in Firebase's web SDK) works without extra setup. A **redirect** sign-in on a custom domain needs extra steps; see Firebase's redirect best-practices page in [Sources](#15-sources).
+For Google sign-in on your own domain, a **pop-up** sign-in (`signInWithPopup` in Firebase's web SDK) works without extra setup. A **redirect** sign-in on a custom domain needs extra steps; see Firebase's redirect best-practices page in [Sources](#16-sources).
 
 #### Sign-in links (no password)
 
@@ -723,6 +725,10 @@ else { "Still $live after 10 minutes. Check the rollout." }
 
 The `?t=` part makes each request new, so a cached answer can't fool it. On one site, a push showed up live about 150 to 210 seconds later.
 
+- **Went well:** `Live: 1.4.2`.
+- **`Still 1.4.1 after 10 minutes`:** the rollout hasn't finished or has failed. Check the backend's **Rollouts** tab.
+- **The window:** keep it open while it waits. Closing it, or pressing **Ctrl+C**, only stops the checking, not the rollout.
+
 ### 10.2 Release from Antigravity
 
 [Google Antigravity IDE](https://antigravity.google/download) is Google's code editor with an AI agent built in. From it, you can send the folder on your computer straight to App Hosting with the Firebase CLI, or ask the agent to do it. It goes to the same backend, so your domains (Section 7) keep working.
@@ -852,6 +858,9 @@ npm run build
 npm start
 ```
 
+- **Run it in your site's project folder** (`cd` there first if you opened a new window).
+- **Went well:** the build ends without errors, and `npm start` says it's ready on a local address such as `http://localhost:3000`, where the feature shows.
+- **The window:** keep it open while you test, because closing it stops `npm start`. Close it when you're done: the switch stays set in that window, and the next build you run there would include the feature.
 ---
 
 ## 11. GitHub Actions on a Private Repository
@@ -1027,6 +1036,10 @@ It asks the same questions each time:
 3. **Grant your backend's service account access:** **Yes**.
 4. **"Would you like to add this secret to apphosting.yaml?":** **No** if your repository already names the secret, or a branch you'll merge will. A **Yes** edits the `apphosting.yaml` in whatever folder PowerShell is in. Answer **Yes** only when you're setting up a fresh project from its own folder.
 
+- **Went well:** it ends with `Successfully set IAM bindings on secret cloudflare-api-token` (or the account ID's name), and returns to the prompt.
+- **`HTTP Error: 400, Secret Payload cannot be empty`:** nothing was pasted. Run it again and paste with a right-click (step 1).
+- **The window** can be closed once it's back at the prompt. The value went straight to Secret Manager; nothing is left in the window.
+
 If your repository doesn't name them yet, add them to `apphosting.yaml` yourself:
 
 ```yaml
@@ -1051,7 +1064,9 @@ This shows the secret's versions without showing the value:
 firebase apphosting:secrets:describe cloudflare-api-token --project <project-id>
 ```
 
-The newest version should be **ENABLED**.
+- **Went well:** the newest version's state is **ENABLED**.
+- **Says the secret isn't found:** check the name and `--project` match the ones you used in 13.3.
+- **The window** can be closed afterwards.
 
 ### 13.5 Test the stored token, then close Cloudflare's page
 
@@ -1068,7 +1083,12 @@ try {
 finally { Remove-Variable token, headers }
 ```
 
-A working token shows `status` as **active**. A wrong or half-pasted one gives an error instead. For an account token, use `https://api.cloudflare.com/client/v4/accounts/<account-id>/tokens/verify` instead, because the address above only checks user tokens.
+- **Went well:** a `status` of **active**.
+- **An error such as `(400) Bad Request` or `(401) Unauthorized`:** Cloudflare refused the stored token, so it was saved wrong or in part. Save it again (13.3) and test again.
+- **`Reauthentication failed. cannot prompt during non-interactive execution`:** run `gcloud auth login` in a normal PowerShell window, then test again. Closing that window later doesn't sign you out.
+- **The window** can be closed afterwards: `Remove-Variable` has already cleared the token from it.
+
+For an account token, use `https://api.cloudflare.com/client/v4/accounts/<account-id>/tokens/verify` instead, because the address above only checks user tokens.
 
 **When to close Cloudflare's token page:** only after this test passes. Nothing else needs it, and Cloudflare never shows that token again.
 
@@ -1083,7 +1103,211 @@ When a token expires or leaks: make a new one (13.1), run `firebase apphosting:s
 
 ---
 
-## 14. Troubleshooting
+## 14. Run a Scheduled Job with Cloud Scheduler
+
+Section 11 runs scheduled jobs with GitHub Actions. **Cloud Scheduler**, in the same Google project as your site, is the other way: it calls an address on your site on a schedule, such as every 15 minutes, and signs each call so your site knows it's really the scheduler.
+
+These steps set up one job with the Google Cloud CLI (`gcloud`); the [Cloud Run guide](https://github.com/ImmuneMoon/Cloud-Run-Server-with-a-Custom-Domain) installs it. None of them needs a particular folder.
+
+**Sign in first, if `gcloud` asks you to:**
+
+```powershell
+gcloud auth login
+```
+
+- **Went well:** your browser opens to sign in, then the window shows `You are now logged in as [...]`.
+- **Closing the window doesn't sign you out.** The sign-in is kept for later windows.
+- **If a later command says `Reauthentication failed. cannot prompt during non-interactive execution`,** run `gcloud auth login` again in a normal PowerShell window.
+
+### 14.1 Make a service account for the job
+
+The job signs each call with an **OIDC token** belonging to a service account. The account needs **no roles**: it only signs.
+
+```powershell
+gcloud iam service-accounts create watch-job-caller `
+    --display-name "Signs the watch job's calls" --project <project-id>
+```
+
+- **Went well:** it reports the service account was created, and returns to the prompt.
+- **Says it already exists:** you made it before. Carry on.
+- **`PERMISSION_DENIED`:** you're signed in as an account that can't manage the project. Sign in as its Owner (`gcloud auth login`).
+- **The window** can be closed afterwards.
+
+**Give each job its own service account and audience.** A job that reuses another job's caller can end up tied to that other job's feature switch, and turning one on would force the other on too.
+
+### 14.2 Turn on Cloud Scheduler
+
+```powershell
+gcloud services enable cloudscheduler.googleapis.com --project <project-id>
+```
+
+- **Went well:** after a few seconds it says the operation finished successfully, or returns to the prompt with no error if it was already on.
+- **The window** can be closed afterwards.
+
+### 14.3 Create the job, then pause it straight away
+
+```powershell
+gcloud scheduler jobs create http watch-job --location us-east4 `
+    --schedule "*/15 * * * *" --time-zone UTC `
+    --uri https://example.com/api/jobs/watch --http-method POST `
+    --oidc-service-account-email watch-job-caller@<project-id>.iam.gserviceaccount.com `
+    --oidc-token-audience https://example.com/api/jobs/watch `
+    --attempt-deadline 120s --max-retry-attempts 1 --project <project-id>
+gcloud scheduler jobs pause watch-job --location us-east4 --project <project-id>
+```
+
+- **A new job starts enabled.** Its first run can be only minutes away. If your site's address isn't ready yet, for example because the feature is still switched off (**Section 10.5**), pause the job straight away, as above.
+- **The schedule** is the usual five-field cron format. `*/15 * * * *` means every 15 minutes.
+- **The audience** is the address the token is made for. Set it to the job's address, and have your site check it (14.4).
+- **Creating the job as the project's Owner** needed no extra grant. Anyone else needs **Service Account User** on the job's service account; without it, the create fails with a permission error.
+- **The window** can be closed once both commands are back at the prompt.
+
+**Check it:**
+
+```powershell
+gcloud scheduler jobs describe watch-job --location us-east4 --project <project-id> `
+    --format "value(state,schedule,httpTarget.oidcToken.audience)"
+```
+
+- **Went well:** one line, `PAUSED  */15 * * * *  https://example.com/api/jobs/watch`.
+- **`ENABLED`** instead of `PAUSED`: the pause didn't run. Run the pause command again.
+- **`NOT_FOUND`:** the name or `--location` doesn't match the create command.
+
+**When your site is ready,** turn the job on, and try it once without waiting for the schedule:
+
+```powershell
+gcloud scheduler jobs resume watch-job --location us-east4 --project <project-id>
+gcloud scheduler jobs run watch-job --location us-east4 --project <project-id>
+```
+
+- **Went well:** both return to the prompt with no error. The describe command above now shows `ENABLED`.
+- **Did the run work?** The scheduler's own record shows it: in the Google Cloud console, **Cloud Scheduler** lists each job's last run and whether it succeeded. A **401** there means the token check refused it (14.4); a **404** means the site's switch is still off.
+- **The window** can be closed afterwards.
+
+### 14.4 Check the token in your site
+
+Your site is public, so anyone could call the job's address. Google checks these tokens itself only for its own guarded services, such as Cloud Run with sign-in required. An App Hosting site's route must check the token itself.
+
+This check uses only Node's built-in `crypto`, with no library. It:
+- reads `Authorization: Bearer <token>`, and refuses anything that isn't a token's shape;
+- fetches Google's public keys and keeps them for an hour. When a token names a key it hasn't seen, it fetches them again, because Google replaces its keys from time to time;
+- checks the RS256 signature with that key;
+- accepts the token only when:
+  - it was issued by Google (`iss`);
+  - its audience (`aud`) is exactly this job's;
+  - its `email` is this job's service account, and `email_verified` is `true`;
+  - it hasn't expired (`exp`) and wasn't issued in the future (`iat`), allowing five minutes either way for clock differences.
+
+```javascript
+// Checks the OIDC token Cloud Scheduler sends with each call. Node's own crypto only.
+import { createPublicKey, verify } from "node:crypto";
+
+const GOOGLE_KEYS_URL = "https://www.googleapis.com/oauth2/v3/certs";
+const GOOGLE_ISSUERS = ["https://accounts.google.com", "accounts.google.com"];
+const KEYS_KEPT_MS = 60 * 60 * 1000; // keep Google's keys for an hour
+const CLOCK_ALLOWANCE_SECONDS = 300;
+const MAX_TOKEN_LENGTH = 4096;
+const TOKEN_SHAPE = /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/;
+
+let googleKeys = { fetchedAt: 0, byKeyId: new Map() };
+
+async function fetchGoogleKeys() {
+  const response = await fetch(GOOGLE_KEYS_URL);
+  if (!response.ok) throw new Error(`Google's keys answered ${response.status}`);
+  const { keys } = await response.json();
+  googleKeys = { fetchedAt: Date.now(), byKeyId: new Map(keys.map((k) => [k.kid, k])) };
+}
+
+// Google rotates its keys, so fetch again for a key id not seen yet.
+async function googleKey(keyId) {
+  const old = Date.now() - googleKeys.fetchedAt > KEYS_KEPT_MS;
+  if (old || !googleKeys.byKeyId.has(keyId)) await fetchGoogleKeys();
+  return googleKeys.byKeyId.get(keyId);
+}
+
+function readPart(part) {
+  return JSON.parse(Buffer.from(part, "base64url").toString("utf8"));
+}
+
+function claimsAreForThisJob(claims, caller, nowSeconds) {
+  return (
+    GOOGLE_ISSUERS.includes(claims.iss) &&
+    claims.aud === caller.audience &&
+    String(claims.email).toLowerCase() === caller.serviceAccountEmail.toLowerCase() &&
+    claims.email_verified === true &&
+    claims.exp + CLOCK_ALLOWANCE_SECONDS > nowSeconds &&
+    claims.iat - CLOCK_ALLOWANCE_SECONDS <= nowSeconds
+  );
+}
+
+// caller: { audience, serviceAccountEmail }, this one job's own.
+// Resolves true only for a Google-signed token made for this job.
+export async function isSchedulerCall(authorization, caller) {
+  try {
+    const token = authorization?.startsWith("Bearer ") ? authorization.slice(7) : "";
+    if (token.length > MAX_TOKEN_LENGTH || !TOKEN_SHAPE.test(token)) return false;
+    const [headerPart, payloadPart, signaturePart] = token.split(".");
+    const header = readPart(headerPart);
+    if (header.alg !== "RS256" || typeof header.kid !== "string") return false;
+    const jwk = await googleKey(header.kid);
+    if (!jwk) return false;
+    const key = createPublicKey({ key: jwk, format: "jwk" });
+    const signed = Buffer.from(`${headerPart}.${payloadPart}`);
+    const signature = Buffer.from(signaturePart, "base64url");
+    if (!verify("RSA-SHA256", signed, key, signature)) return false;
+    const nowSeconds = Math.floor(Date.now() / 1000);
+    return claimsAreForThisJob(readPart(payloadPart), caller, nowSeconds);
+  } catch (error) {
+    // A failure anywhere is a refusal, never a crash. Log why, never the token.
+    console.warn(`Scheduler token refused: ${error.message}`);
+    return false;
+  }
+}
+```
+
+The job's address uses it like this. Each job names its own caller with two plain settings in `apphosting.yaml`, so one job's token can't run another job:
+
+```javascript
+// app/api/jobs/watch/route.js, with scheduler-token.mjs beside it: the job's address.
+import { isSchedulerCall } from "./scheduler-token.mjs";
+
+export async function POST(request) {
+  // While the feature is off, the address doesn't exist.
+  if (process.env.WATCH_JOB_SWITCH !== "on") return new Response(null, { status: 404 });
+
+  // This job's own caller, from two plain settings in apphosting.yaml.
+  const caller = {
+    audience: process.env.WATCH_JOB_AUDIENCE,
+    serviceAccountEmail: process.env.WATCH_JOB_CALLER,
+  };
+  if (!caller.audience || !caller.serviceAccountEmail) {
+    return new Response(null, { status: 503 }); // not set up
+  }
+  if (!(await isSchedulerCall(request.headers.get("authorization"), caller))) {
+    return new Response(null, { status: 401 });
+  }
+
+  const report = await runWatchJob(); // your job's own work
+  return Response.json(report);
+}
+
+async function runWatchJob() {
+  return { checked: 0 };
+}
+```
+
+| The route answers | When |
+|---|---|
+| **404** | The feature's switch is off. It's checked before anything else |
+| **503** | The job's caller settings aren't set |
+| **401** | The token failed any check |
+| **200** | The job ran, with a small JSON report |
+
+**Cost:** Cloud Scheduler is free for up to three jobs per account. Check Google's pricing page before you add more.
+
+---
+
+## 15. Troubleshooting
 
 | What you see | Why | What to do |
 |---|---|---|
@@ -1124,7 +1348,7 @@ When a token expires or leaks: make a new one (13.1), run `firebase apphosting:s
 
 ---
 
-## 15. Sources
+## 16. Sources
 
 Menus move from time to time; if one looks different, the page will show its current name.
 
@@ -1162,6 +1386,11 @@ Menus move from time to time; if one looks different, the page will show its cur
 - [Email link sign-in (and authorized domains)](https://firebase.google.com/docs/auth/web/email-link-auth)
 - [Redirect sign-in best practices](https://firebase.google.com/docs/auth/web/redirect-best-practices)
 - [Configure App Hosting (secrets in apphosting.yaml)](https://firebase.google.com/docs/app-hosting/configure)
+
+**Google Cloud Scheduler**
+- [Use authentication with HTTP targets (OIDC tokens)](https://cloud.google.com/scheduler/docs/http-target-auth)
+- [gcloud scheduler jobs create http](https://cloud.google.com/sdk/gcloud/reference/scheduler/jobs/create/http)
+- [Cloud Scheduler pricing](https://cloud.google.com/scheduler/pricing)
 - [Cloud Firestore quickstart](https://firebase.google.com/docs/firestore/quickstart)
 - [Firestore locations](https://firebase.google.com/docs/firestore/locations)
 - [Get started with App Hosting](https://firebase.google.com/docs/app-hosting/get-started)

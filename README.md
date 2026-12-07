@@ -30,7 +30,7 @@ A Sources section links to the official Squarespace, Cloudflare, Firebase, Googl
 * **A push replaces a release made from your computer.** With automatic rollouts on, the next push to `main` rolls out what's on GitHub. After a deploy from Antigravity, commit and push the same change. Section 10.3 covers it.
 * **The Firebase web config is public; service account keys are not.** Committing the config is normal. A service account key in a repository is a full-power credential, and App Hosting doesn't need one.
 * **Private repositories have limited free Actions minutes,** and each run counts as at least a minute. A job every 15 minutes uses more than the free allowance. Section 11 shows the alternative.
-* **The Blaze plan is pay-as-you-go.** Set a budget alert (Section 4.2). It emails you; it doesn't stop spending.
+* **The Blaze plan is pay-as-you-go.** Set a budget alert (Section 4.2). It emails you; it doesn't stop spending. A **spend cap** does stop it, by pausing the service, which can take your site offline, so set caps high enough (Section 4.2).
 
 ## 🚀 How to Use
 Download the PDF above, or read on below. Read **Before You Start**, then work through Sections 2 to 8 in order. Most of the time goes on waiting for DNS and certificates, and each wait is a safe place to stop.
@@ -317,9 +317,19 @@ App Hosting needs a project on the pay-as-you-go Blaze plan, and won't create an
 
 1. In the console, choose **Upgrade** (near the plan name, "Spark", at the bottom of the left menu) and pick **Blaze**.
 2. Create or choose a Google Cloud **billing account**, and add your card.
-3. **Set a budget alert**, for example $10 a month. The upgrade offers one. To add one later: **Settings**, then **Usage and billing**, then **Details & settings**, then **Budget alerts**, which opens Google Cloud's **Budgets & alerts**.
+3. **Set a budget alert**, for example $10 a month. The upgrade offers one. To add one later: **Settings**, then **Usage and billing**, then **Details & settings**, then **Budget alerts**. Or, in the Google Cloud console, search for **Budgets**. Either way you reach **Budgets & caps**, once called **Budgets & alerts**. Its first page asks which billing account, then offers **Go to budgets and alerts page**.
 
-A budget alert **emails you**; it doesn't stop the spending. If you want a hard stop, Firebase also offers **spend caps** (in preview at the time of writing), which can pause App Hosting when a budget is reached. Look for **Service-level spend caps** on the same page. A paused site is offline, so choose its level with care.
+**Check for an existing budget before making one.** The upgrade may already have made a project-wide monthly budget, with alerts at several percentages. That budget covers every Google service the project uses, including ones you add later.
+
+Budgets and spend caps behave differently:
+- **A budget only emails you.** It never stops anything.
+- **A spend cap pauses its service** when the cap is reached. Firebase may have made some for you, such as **Generated spend cap (Firebase Console)** rows for Cloud Run and other services. App Hosting runs your site on Cloud Run, so a Cloud Run cap that's reached **takes your site offline**.
+
+**Set each cap high enough that normal growth never reaches it,** while a runaway bill is still stopped. One setup raised Firebase's generated $100 Cloud Run cap to $1,000:
+1. On **Budgets & caps**, choose the **Generated spend cap (Firebase Console)** row for Cloud Run. The list may only show which service a row is for once you expand its project; the edit page says it.
+2. Under **Amount**, change **Target amount**, and **Save**. Leave **Spend cap enforcement** on.
+
+The row then shows the spend so far against the new cap, and **Configured**.
 
 ### 4.3 Turn on sign-in
 

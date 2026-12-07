@@ -839,6 +839,19 @@ To change it: open your backend, then **Settings**, then **Deployment**, and tur
 
 Then fix or revert the code on GitHub too. With automatic rollouts on, the next push to `main` rolls out again, on top of your rollback.
 
+**A rollout can fail even when the build worked.** One push's rollout failed with code 13, "The service has encountered an internal error. Please try again later", although its build log ended with `DONE`. No new version went live, so the site kept serving the previous one and nothing broke.
+- **How you notice:** `version.json` still shows the old version 10 minutes or more after a push (10.1), and the backend's **Rollouts** tab shows the newest rollout as failed.
+- **Retrying that rollout doesn't work.** It's refused with `BUILD_FAILED`, because the failed rollout can't be reused.
+- **The fix:** build and roll out the same commit afresh. In PowerShell, using the commit's full ID:
+
+```powershell
+firebase apphosting:rollouts:create <backend-id> --git-commit <full-commit-id> `
+    --force --project <project-id>
+```
+
+- **Went well:** `Successfully created a new rollout!`. The site was live a few minutes later; check with the loop in 10.1.
+- **The window** can be closed once it's back at the prompt. The build carries on in the cloud.
+
 ### 10.5 Ship a feature switched off
 
 You can release a feature before it's ready, switched off, and turn it on later. Put the switch in `apphosting.yaml` as a plain value:
@@ -1040,6 +1053,22 @@ It asks the same questions each time:
 - **`HTTP Error: 400, Secret Payload cannot be empty`:** nothing was pasted. Run it again and paste with a right-click (step 1).
 - **The window** can be closed once it's back at the prompt. The value went straight to Secret Manager; nothing is left in the window.
 
+**If the first try failed at the empty paste, check the backend can read the secret.** The empty try stopped before granting access, and the second run only added a version. In one setup, that showed up much later: the next build failed with code 9, "Error resolving secret version ... Please ensure the secret exists ... and that your App Hosting backend has access". Check now:
+
+```powershell
+gcloud secrets get-iam-policy cloudflare-api-token --project <project-id>
+```
+
+- **Went well:** the list includes the App Hosting service accounts (their addresses include `firebase-app-hosting` or `firebaseapphosting`).
+- **They're missing:** grant access, then roll out again:
+
+```powershell
+firebase apphosting:secrets:grantaccess cloudflare-api-token --backend <backend-id> `
+    --project <project-id>
+```
+
+- **The window** can be closed afterwards.
+
 If your repository doesn't name them yet, add them to `apphosting.yaml` yourself:
 
 ```yaml
@@ -1180,8 +1209,16 @@ gcloud scheduler jobs resume watch-job --location us-east4 --project <project-id
 gcloud scheduler jobs run watch-job --location us-east4 --project <project-id>
 ```
 
-- **Went well:** both return to the prompt with no error. The describe command above now shows `ENABLED`.
-- **Did the run work?** The scheduler's own record shows it: in the Google Cloud console, **Cloud Scheduler** lists each job's last run and whether it succeeded. A **401** there means the token check refused it (14.4); a **404** means the site's switch is still off.
+- **Went well:** the resume prints `Job has been resumed.` The run prints **nothing** at all, which is normal for a run that was started.
+- **Did the run work?** Ask the job:
+
+```powershell
+gcloud scheduler jobs describe watch-job --location us-east4 --project <project-id> `
+    --format "value(state,lastAttemptTime,status.code)"
+```
+
+- **Went well:** `ENABLED`, a recent attempt time, and **nothing** for the status code. An empty status code means the last run succeeded. Your site's own logs (Cloud Logging) also show the job's work within seconds.
+- **A status code is shown:** the last run failed. Your site's logs show why: a **401** means the token check refused it (14.4), and a **404** means the site's switch is still off.
 - **The window** can be closed afterwards.
 
 ### 14.4 Check the token in your site
@@ -1325,6 +1362,8 @@ async function runWatchJob() {
 | GitHub Desktop says **no local changes** to publish | Publishing sends commits, not files | Press **Publish repository** (or **Push origin**); check the **History** tab |
 | A **new, empty** repository was published | It was created in a new folder instead of adding your project's | Publish your project's own folder (5.2); the empty one can be removed |
 | The rollout **fails** | The build broke | Open the rollout's build log; reproduce with `npm ci` and `npm run build` locally (Section 6) |
+| The rollout fails with code 13, **"internal error"**, though the build log ends `DONE` | A failure on App Hosting's side | Build and roll out the same commit afresh with `firebase apphosting:rollouts:create --git-commit` (10.4) |
+| A build fails with code 9, **"Error resolving secret version"** | The backend was never given access to the secret | Run `firebase apphosting:secrets:grantaccess`, then roll out again (13.3) |
 | `firebase` isn't found in Antigravity's terminal | The terminal was open before you installed the CLI. On macOS or Linux, your shell setup may be in `~/.bashrc`, which Antigravity's terminal doesn't load | Open a new terminal, or restart Antigravity. On macOS or Linux, load `~/.bashrc` from `~/.bash_profile`; Firebase's Studio migration page shows the lines |
 | `firebase init apphosting` asks to **overwrite `apphosting.yaml`** | It offers a blank template in place of your file | Answer **No**. If you said Yes, get your file back: in GitHub Desktop's **Changes** tab, select it and choose **Discard changes** |
 | `firebase deploy` says **Skipping deployment of backend(s)** | You once answered No to deploying your local source, and `firebase.json` saved `"alwaysDeployFromSource": false` | Change it to `true`, or delete that line to be asked again (10.2) |

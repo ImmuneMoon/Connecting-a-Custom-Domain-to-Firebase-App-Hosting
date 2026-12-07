@@ -16,7 +16,8 @@
 - an App Hosting backend;
 - the domain and a second address connected, with their certificates;
 - a live site, tested end to end;
-- releases from then on, by pushing to GitHub or from Google Antigravity IDE.
+- releases from then on, by pushing to GitHub or from Google Antigravity IDE;
+- a Cloudflare API token for your site's server, stored as an App Hosting secret, if your site calls Cloudflare's API.
 
 Every step says where to click and what you should see. The snags that cost hours the first time are written in where they happen: the wrong Squarespace page, records Firebase sees late, the redirect warning that isn't one, the header that decides which address a visitor asked for, and the push that quietly replaces a release made from your computer. They're gathered again in a troubleshooting table.
 
@@ -36,6 +37,7 @@ Download the PDF above, or read on below. Read **Before You Start**, then work t
 - Section 9 is only for a site with more than one address.
 - Section 10.2 is only if you also want to release from Google Antigravity IDE.
 - Section 11 is only if you use GitHub Actions in a private repository.
+- Section 13 is only if your site's server calls Cloudflare's API.
 
 For building the app itself (Firebase setup, emulators, security rules) and setting up Antigravity for Firebase, see the companion guide, [Building Firebase Apps in Google Antigravity IDE](https://github.com/ImmuneMoon/Building-Firebase-Apps-in-Google-Antigravity-IDE).
 
@@ -51,7 +53,7 @@ Putting a portfolio online? [Web Developer Careers, Portfolio and Freelancing](h
 
 A step-by-step guide to publishing a website on **Firebase App Hosting** under your own domain. It starts from a domain registered at **Squarespace**, moves its DNS to **Cloudflare**, puts your code on **GitHub**, and ends with a live site on `https://example.com` (and, if you want one, a second address like `https://app.example.com`) with sign-in working.
 
-It is written for someone who has never done this before. Every step says where to click, what you should see, and what to do when you don't see it. The snags that cost hours the first time are written in where they happen, and gathered again in [Troubleshooting](#13-troubleshooting).
+It is written for someone who has never done this before. Every step says where to click, what you should see, and what to do when you don't see it. The snags that cost hours the first time are written in where they happen, and gathered again in [Troubleshooting](#14-troubleshooting).
 
 > **Building the app itself?** This guide starts from a working app. For setting up a Firebase app, the emulators, security rules and the App Hosting basics, see the companion guide, [Building Firebase Apps in Google Antigravity IDE](https://github.com/ImmuneMoon/Building-Firebase-Apps-in-Google-Antigravity-IDE).
 
@@ -79,8 +81,9 @@ Throughout, replace:
 10. [Deploying Changes from Now On](#10-deploying-changes-from-now-on)
 11. [GitHub Actions on a Private Repository](#11-github-actions-on-a-private-repository)
 12. [Signing In the GitHub Command Line](#12-signing-in-the-github-command-line)
-13. [Troubleshooting](#13-troubleshooting)
-14. [Sources](#14-sources)
+13. [Give Your Site a Cloudflare API Token](#13-give-your-site-a-cloudflare-api-token)
+14. [Troubleshooting](#14-troubleshooting)
+15. [Sources](#15-sources)
 
 ---
 
@@ -175,7 +178,7 @@ A Squarespace domain comes with records pointing at Squarespace's own website se
 | **TXT `_domainkey`** (`v=DKIM1; p=`) | the same idea, for signed mail |
 | **MX** records, if any | where your domain's email goes. Keep them if you use email at this domain. |
 
-Together, the three TXT records stop anyone sending fake email "from" your domain when it has no email of its own. If you later add real email, they need changing in the same go (see [Troubleshooting](#13-troubleshooting)).
+Together, the three TXT records stop anyone sending fake email "from" your domain when it has no email of its own. If you later add real email, they need changing in the same go (see [Troubleshooting](#14-troubleshooting)).
 
 > **Not sure what a record is?** Leave it, finish the guide, and come back to it. Deleting an email record you need breaks your email; leaving an unused one breaks nothing.
 
@@ -328,7 +331,7 @@ If your site has accounts:
    - **`localhost` isn't authorized by default** in projects created since April 2025. Add it too if you sign in while testing on your own computer.
    - You only need the addresses where people sign in. A second address that never shows a sign-in form doesn't need adding.
 
-For Google sign-in on your own domain, a **pop-up** sign-in (`signInWithPopup` in Firebase's web SDK) works without extra setup. A **redirect** sign-in on a custom domain needs extra steps; see Firebase's redirect best-practices page in [Sources](#14-sources).
+For Google sign-in on your own domain, a **pop-up** sign-in (`signInWithPopup` in Firebase's web SDK) works without extra setup. A **redirect** sign-in on a custom domain needs extra steps; see Firebase's redirect best-practices page in [Sources](#15-sources).
 
 #### Sign-in links (no password)
 
@@ -701,6 +704,25 @@ With automatic rollouts on (Section 6), **every push to `main` deploys.**
 
 If you work on a separate branch, it reaches the live site only when it's merged into `main` and pushed (5.2, step 2).
 
+**Confirm the new version is live.** Have your site serve a small `version.json`, such as `{"version":"1.4.2"}`, with the version written in at build time. Then, in PowerShell, ask for it until it changes:
+
+```powershell
+$want = '1.4.2'
+$site = 'https://example.com'
+$deadline = (Get-Date).AddMinutes(10)
+do {
+    $url = "$site/version.json?t=$([DateTime]::UtcNow.Ticks)"
+    try { $live = (Invoke-RestMethod $url).version }
+    catch { $live = $null }
+    if ($live -eq $want) { break }
+    Start-Sleep -Seconds 15
+} while ((Get-Date) -lt $deadline)
+if ($live -eq $want) { "Live: $want" }
+else { "Still $live after 10 minutes. Check the rollout." }
+```
+
+The `?t=` part makes each request new, so a cached answer can't fool it. On one site, a push showed up live about 150 to 210 seconds later.
+
 ### 10.2 Release from Antigravity
 
 [Google Antigravity IDE](https://antigravity.google/download) is Google's code editor with an AI agent built in. From it, you can send the folder on your computer straight to App Hosting with the Firebase CLI, or ask the agent to do it. It goes to the same backend, so your domains (Section 7) keep working.
@@ -810,6 +832,25 @@ To change it: open your backend, then **Settings**, then **Deployment**, and tur
 - **Or rebuild an older commit.** Choose **Create rollout**, then **Earlier commit**, and enter the commit's ID. This builds the old code again, with today's settings and secrets.
 
 Then fix or revert the code on GitHub too. With automatic rollouts on, the next push to `main` rolls out again, on top of your rollback.
+
+### 10.5 Ship a feature switched off
+
+You can release a feature before it's ready, switched off, and turn it on later. Put the switch in `apphosting.yaml` as a plain value:
+
+```yaml
+env:
+  - variable: NEXT_PUBLIC_FEATURE_FRIENDS
+    value: "off"
+```
+
+- **A switch the build reads is fixed when the site is built.** That includes every `NEXT_PUBLIC_` value, and anything a page built ahead of time reads. So turning it on means changing the value and rolling out again, not just editing a setting.
+- **To try it on your own computer,** build again with the switch set. Running the old build with a new value changes nothing:
+
+```powershell
+$env:NEXT_PUBLIC_FEATURE_FRIENDS = 'on'
+npm run build
+npm start
+```
 
 ---
 
@@ -927,7 +968,122 @@ gh api repos/OWNER/SITE-REPO/actions/permissions/workflow
 
 ---
 
-## 13. Troubleshooting
+## 13. Give Your Site a Cloudflare API Token
+
+Some sites call Cloudflare's API from their own server. For example, a site that sells use of a relay may read Cloudflare's account analytics to see how much each customer used, and stop at a monthly cap. That needs a Cloudflare API token that can do only what the site needs, stored as an App Hosting secret so it never sits in your code.
+
+These steps make a read-only analytics token. The notes mark the places where the dashboard no longer matches older instructions.
+
+### 13.1 Create the token
+
+Cloudflare has two kinds of token:
+- **A user token** acts on your behalf. These steps make one.
+- **An account token** belongs to the account itself, so it keeps working if you leave the account. They're under **Manage account**, then **Account API tokens**. Not every Cloudflare product supports them yet; Cloudflare's account-token page lists which do.
+
+1. On the Cloudflare dashboard's home page, click the **person icon** at the top right, then **Settings**. That opens a **User settings** panel.
+
+   > **Looking for My Profile, then API Tokens?** Older instructions still name that menu, but it's gone. This is the way in now.
+
+2. Choose **API credentials**, then **API tokens**, then **Create token** at the top right.
+
+   > **No Create Custom Token button?** Older instructions mention one. There's no such step any more: the form below is one page, with no list of templates first.
+
+3. Fill in the form:
+   - **Token name:** say what it's for, for example `relay-analytics`.
+   - **Policies:** choose **Start from scratch**, then **Start with an Account policy**.
+   - **Include:** this starts as **All accounts**. Narrow it to your one account.
+   - **Search for permission groups:** type **Account Analytics**, and tick **Read**.
+   - **Token expiration:** this starts as **No expiration**. See "Which expiry?" below.
+   - **Client IP address filtering:** leave it empty. The site calls Cloudflare from its host's servers, not from one fixed address of yours.
+4. Choose **Continue to summary**, then create the token.
+
+Cloudflare shows the token **only once**. Leave that page open for now (13.5 says when to close it), and don't paste the token into chats, notes or files.
+
+**Which expiry?** Both choices are reasonable; pick on purpose:
+- **No expiration** is what this setup used. The site uses this read-only token to enforce a monthly usage cap, and an expired token would stop the cap **without any warning**. A token that can only read analytics does little harm if it leaks, and you can still delete it at any time.
+- **An end date,** such as **1 year**, suits a token that can change things. Put a reminder in your calendar to replace it before it runs out (13.6).
+
+### 13.2 Find your account ID
+
+Many of Cloudflare's API addresses include your account ID. Click the **person icon** at the top right, then **Copy account ID**. You can also press **Ctrl+K** and search for *Copy account ID*, or find it in R2's **Account Details** box.
+
+### 13.3 Store them as App Hosting secrets
+
+Save the token, and the account ID too, as App Hosting secrets. In PowerShell, in your site's project folder, run this once for each:
+
+```powershell
+firebase apphosting:secrets:set cloudflare-api-token --project <project-id>
+firebase apphosting:secrets:set cloudflare-account-id --project <project-id>
+```
+
+It asks the same questions each time:
+
+1. **The value.** The prompt hides what you type.
+
+   > **Ctrl+V often pastes nothing here.** The command then fails with HTTP 400, **"Secret Payload cannot be empty".**
+
+   Paste with a **single right-click** instead, then press **Enter**. The empty try still created the secret, so if it failed, run the same command again, paste with a right-click, and accept adding a **new version**.
+2. **"Is this secret for production or only local testing?":** **Production**, for your live site.
+3. **Grant your backend's service account access:** **Yes**.
+4. **"Would you like to add this secret to apphosting.yaml?":** **No** if your repository already names the secret, or a branch you'll merge will. A **Yes** edits the `apphosting.yaml` in whatever folder PowerShell is in. Answer **Yes** only when you're setting up a fresh project from its own folder.
+
+If your repository doesn't name them yet, add them to `apphosting.yaml` yourself:
+
+```yaml
+env:
+  - variable: CLOUDFLARE_API_TOKEN
+    secret: cloudflare-api-token
+  - variable: CLOUDFLARE_ACCOUNT_ID
+    secret: cloudflare-account-id
+```
+
+The account ID names your account rather than unlocking it, so it could also be a plain `value:`. Keeping both as secrets keeps them together.
+
+- **Read them only in server code,** as `process.env.CLOUDFLARE_API_TOKEN`. Never give the token a `NEXT_PUBLIC_` name, which would send it to every visitor's browser.
+- **The next rollout picks them up.** Push to `main`, or deploy (Section 10).
+- **Made a secret some other way,** such as in the Google Cloud console? Give the backend access with `firebase apphosting:secrets:grantaccess cloudflare-api-token --backend <backend-id>`.
+
+### 13.4 Check each value was saved
+
+This shows the secret's versions without showing the value:
+
+```powershell
+firebase apphosting:secrets:describe cloudflare-api-token --project <project-id>
+```
+
+The newest version should be **ENABLED**.
+
+### 13.5 Test the stored token, then close Cloudflare's page
+
+Test with the value read back from the secret store, not a fresh paste. A pass then proves the saved value itself is right. This uses the Google Cloud CLI (the [Cloud Run guide](https://github.com/ImmuneMoon/Cloud-Run-Server-with-a-Custom-Domain) installs it); run `gcloud auth login` first if it asks you to sign in.
+
+```powershell
+$token = gcloud secrets versions access latest `
+    --secret cloudflare-api-token --project <project-id>
+$headers = @{ Authorization = "Bearer $token" }
+try {
+    Invoke-RestMethod 'https://api.cloudflare.com/client/v4/user/tokens/verify' `
+        -Headers $headers | Select-Object -ExpandProperty result
+}
+finally { Remove-Variable token, headers }
+```
+
+A working token shows `status` as **active**. A wrong or half-pasted one gives an error instead. For an account token, use `https://api.cloudflare.com/client/v4/accounts/<account-id>/tokens/verify` instead, because the address above only checks user tokens.
+
+**When to close Cloudflare's token page:** only after this test passes. Nothing else needs it, and Cloudflare never shows that token again.
+
+**Closed it too early, and the test fails?** Nothing is lost:
+1. In Cloudflare's **API tokens** list, delete the token.
+2. Create a new one the same way (13.1).
+3. Save it again with `firebase apphosting:secrets:set cloudflare-api-token`, pasting with a right-click, and test again.
+
+### 13.6 Replace the token later
+
+When a token expires or leaks: make a new one (13.1), run `firebase apphosting:secrets:set cloudflare-api-token` again and accept a new version, roll out, test (13.5), and only then delete the old token in Cloudflare.
+
+---
+
+## 14. Troubleshooting
 
 | What you see | Why | What to do |
 |---|---|---|
@@ -962,10 +1118,13 @@ gh api repos/OWNER/SITE-REPO/actions/permissions/workflow
 | A private repository's Actions run out of minutes | A frequent schedule, with each run billed as a whole minute | Run less often, or wake the job with `repository_dispatch` (Section 11) |
 | `curl` in PowerShell asks for parameters or errors oddly | In Windows PowerShell, `curl` is a different command | Use `curl.exe` |
 | You want email at your domain later | The domain says "no email" (`v=spf1 -all`, DMARC reject) | When you set up email (for example Cloudflare Email Routing), replace those records in the same go, as your email provider says |
+| No **My Profile**, then **API Tokens** menu in Cloudflare | Cloudflare moved it | Person icon at the top right, then **Settings**, **API credentials**, **API tokens** (13.1) |
+| `firebase apphosting:secrets:set` fails with HTTP 400, **"Secret Payload cannot be empty"** | **Ctrl+V** pasted nothing into the hidden prompt | Run it again, paste with a single right-click, and accept a new version (13.3) |
+| The site's server gets **undefined** for a secret | The backend can't read it, or there's been no rollout since it was added | Check `apphosting.yaml` names it, run `firebase apphosting:secrets:grantaccess`, then roll out (13.3) |
 
 ---
 
-## 14. Sources
+## 15. Sources
 
 Menus move from time to time; if one looks different, the page will show its current name.
 
@@ -985,6 +1144,10 @@ Menus move from time to time; if one looks different, the page will show its cur
 - [Redirecting a domain](https://developers.cloudflare.com/fundamentals/manage-domains/redirect-domain/)
 - [Always Use HTTPS](https://developers.cloudflare.com/ssl/edge-certificates/additional-options/always-use-https/)
 - [Encryption modes](https://developers.cloudflare.com/ssl/origin-configuration/ssl-modes/)
+- [Create an API token (and verify it)](https://developers.cloudflare.com/fundamentals/api/get-started/create-token/)
+- [Account API tokens](https://developers.cloudflare.com/fundamentals/api/get-started/account-owned-tokens/)
+- [Find your account and zone IDs](https://developers.cloudflare.com/fundamentals/account/find-account-and-zone-ids/)
+- [GraphQL Analytics API: token permissions](https://developers.cloudflare.com/analytics/graphql-api/getting-started/authentication/api-token-auth/)
 
 **Firebase**
 - [Add Firebase to your web app (create a project, register an app)](https://firebase.google.com/docs/web/setup)
@@ -998,6 +1161,7 @@ Menus move from time to time; if one looks different, the page will show its cur
 - [Google sign-in](https://firebase.google.com/docs/auth/web/google-signin)
 - [Email link sign-in (and authorized domains)](https://firebase.google.com/docs/auth/web/email-link-auth)
 - [Redirect sign-in best practices](https://firebase.google.com/docs/auth/web/redirect-best-practices)
+- [Configure App Hosting (secrets in apphosting.yaml)](https://firebase.google.com/docs/app-hosting/configure)
 - [Cloud Firestore quickstart](https://firebase.google.com/docs/firestore/quickstart)
 - [Firestore locations](https://firebase.google.com/docs/firestore/locations)
 - [Get started with App Hosting](https://firebase.google.com/docs/app-hosting/get-started)

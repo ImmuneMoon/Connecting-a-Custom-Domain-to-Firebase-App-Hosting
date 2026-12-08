@@ -42,6 +42,8 @@ Download the PDF above, or read on below. Read **Before You Start**, then work t
 
 For building the app itself (Firebase setup, emulators, security rules) and setting up Antigravity for Firebase, see the companion guide, [Building Firebase Apps in Google Antigravity IDE](https://github.com/ImmuneMoon/Building-Firebase-Apps-in-Google-Antigravity-IDE).
 
+For sending your site's notices and reminders from your own domain, see [Sending Your App's Emails with Resend](https://github.com/ImmuneMoon/Sending-App-Email-with-Resend).
+
 For letting your site store users' files, see [Private Cloud Storage for a Next.js Site on Firebase App Hosting](https://github.com/ImmuneMoon/Private-Cloud-Storage-for-Firebase-App-Hosting). It uses the same Blaze plan, `apphosting.yaml` and deploys as this guide.
 
 Need a server that keeps connections open, such as a WebSocket server, on an address like `live.example.com`? See [Run a Small Server on Google Cloud Run with a Custom Domain](https://github.com/ImmuneMoon/Cloud-Run-Server-with-a-Custom-Domain). It runs in the same project, with its address in the same Cloudflare DNS.
@@ -1417,7 +1419,7 @@ async function runWatchJob() {
 | The server treats a signed-in visitor as signed out | App Hosting's account lacks a role your server code needs | Read the backend's logs for the permission error, and grant that role (8.2) |
 | A private repository's Actions run out of minutes | A frequent schedule, with each run billed as a whole minute | Run less often, or wake the job with `repository_dispatch` (Section 11) |
 | `curl` in PowerShell asks for parameters or errors oddly | In Windows PowerShell, `curl` is a different command | Use `curl.exe` |
-| You want email at your domain later | The domain says "no email" (`v=spf1 -all`, DMARC reject) | When you set up email (for example Cloudflare Email Routing), replace those records in the same go, as your email provider says |
+| You want email at your domain later | The domain says "no email" (`v=spf1 -all`, DMARC reject) | When you set up email (for example Cloudflare Email Routing), replace those records in the same go, as your email provider says. [Sending Your App's Emails with Resend](https://github.com/ImmuneMoon/Sending-App-Email-with-Resend) walks through one provider |
 | No **My Profile**, then **API Tokens** menu in Cloudflare | Cloudflare moved it | Person icon at the top right, then **Settings**, **API credentials**, **API tokens** (13.1) |
 | `firebase apphosting:secrets:set` fails with HTTP 400, **"Secret Payload cannot be empty"** | **Ctrl+V** pasted nothing into the hidden prompt | Run it again, paste with a single right-click, and accept a new version (13.3) |
 | The site's server gets **undefined** for a secret | The backend can't read it, or there's been no rollout since it was added | Check `apphosting.yaml` names it, run `firebase apphosting:secrets:grantaccess`, then roll out (13.3) |

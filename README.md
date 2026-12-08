@@ -39,6 +39,7 @@ Download the PDF above, or read on below. Read **Before You Start**, then work t
 - Section 11 is only if you use GitHub Actions in a private repository.
 - Section 13 is only if your site's server calls Cloudflare's API.
 - Section 14 is only if you want jobs run on a schedule by Google Cloud.
+- Section 15 is only if you want a plain static page on its own subdomain.
 
 For building the app itself (Firebase setup, emulators, security rules) and setting up Antigravity for Firebase, see the companion guide, [Building Firebase Apps in Google Antigravity IDE](https://github.com/ImmuneMoon/Building-Firebase-Apps-in-Google-Antigravity-IDE).
 
@@ -56,7 +57,7 @@ Putting a portfolio online? [Web Developer Careers, Portfolio and Freelancing](h
 
 A step-by-step guide to publishing a website on **Firebase App Hosting** under your own domain. It starts from a domain registered at **Squarespace**, moves its DNS to **Cloudflare**, puts your code on **GitHub**, and ends with a live site on `https://example.com` (and, if you want one, a second address like `https://app.example.com`) with sign-in working.
 
-It is written for someone who has never done this before. Every step says where to click, what you should see, and what to do when you don't see it. The snags that cost hours the first time are written in where they happen, and gathered again in [Troubleshooting](#15-troubleshooting).
+It is written for someone who has never done this before. Every step says where to click, what you should see, and what to do when you don't see it. The snags that cost hours the first time are written in where they happen, and gathered again in [Troubleshooting](#16-troubleshooting).
 
 > **Building the app itself?** This guide starts from a working app. For setting up a Firebase app, the emulators, security rules and the App Hosting basics, see the companion guide, [Building Firebase Apps in Google Antigravity IDE](https://github.com/ImmuneMoon/Building-Firebase-Apps-in-Google-Antigravity-IDE).
 
@@ -86,8 +87,9 @@ Throughout, replace:
 12. [Signing In the GitHub Command Line](#12-signing-in-the-github-command-line)
 13. [Give Your Site a Cloudflare API Token](#13-give-your-site-a-cloudflare-api-token)
 14. [Run a Scheduled Job with Cloud Scheduler](#14-run-a-scheduled-job-with-cloud-scheduler)
-15. [Troubleshooting](#15-troubleshooting)
-16. [Sources](#16-sources)
+15. [A Static Site Beside Your App: Firebase Hosting](#15-a-static-site-beside-your-app-firebase-hosting)
+16. [Troubleshooting](#16-troubleshooting)
+17. [Sources](#17-sources)
 
 ---
 
@@ -182,7 +184,7 @@ A Squarespace domain comes with records pointing at Squarespace's own website se
 | **TXT `_domainkey`** (`v=DKIM1; p=`) | the same idea, for signed mail |
 | **MX** records, if any | where your domain's email goes. Keep them if you use email at this domain. |
 
-Together, the three TXT records stop anyone sending fake email "from" your domain when it has no email of its own. If you later add real email, they need changing in the same go (see [Troubleshooting](#15-troubleshooting)).
+Together, the three TXT records stop anyone sending fake email "from" your domain when it has no email of its own. If you later add real email, they need changing in the same go (see [Troubleshooting](#16-troubleshooting)).
 
 > **Not sure what a record is?** Leave it, finish the guide, and come back to it. Deleting an email record you need breaks your email; leaving an unused one breaks nothing.
 
@@ -345,7 +347,7 @@ If your site has accounts:
    - **`localhost` isn't authorized by default** in projects created since April 2025. Add it too if you sign in while testing on your own computer.
    - You only need the addresses where people sign in. A second address that never shows a sign-in form doesn't need adding.
 
-For Google sign-in on your own domain, a **pop-up** sign-in (`signInWithPopup` in Firebase's web SDK) works without extra setup. A **redirect** sign-in on a custom domain needs extra steps; see Firebase's redirect best-practices page in [Sources](#16-sources).
+For Google sign-in on your own domain, a **pop-up** sign-in (`signInWithPopup` in Firebase's web SDK) works without extra setup. A **redirect** sign-in on a custom domain needs extra steps; see Firebase's redirect best-practices page in [Sources](#17-sources).
 
 #### Sign-in links (no password)
 
@@ -1383,7 +1385,88 @@ async function runWatchJob() {
 
 ---
 
-## 15. Troubleshooting
+## 15. A Static Site Beside Your App: Firebase Hosting
+
+Sometimes you want a small, plain page on its own subdomain, such as `pay.example.com`, next to your App Hosting site. **Firebase Hosting** (the older, static hosting) serves plain files from the same Firebase project, and its custom domains are simpler than App Hosting's.
+
+### 15.1 Create a second Hosting site
+
+In PowerShell, in your project's folder:
+
+```powershell
+firebase hosting:sites:create my-pay-page --project <project-id>
+```
+
+- **Went well:** it reports the new site, served at `my-pay-page.web.app`.
+- **The name is taken:** site IDs are shared by everyone using Firebase. Try another.
+- **The window** can be closed afterwards.
+
+### 15.2 Add it to firebase.json, beside App Hosting
+
+Put the static site's files in their own folder, such as `pay-site`, and add a `hosting` block next to your existing `apphosting` block:
+
+```json
+{
+  "apphosting": {
+    "backendId": "my-site",
+    "ignore": ["node_modules", ".git", "firebase-debug.log", "pay-site"]
+  },
+  "hosting": {
+    "site": "my-pay-page",
+    "public": "pay-site",
+    "cleanUrls": true,
+    "headers": [
+      {
+        "source": "**",
+        "headers": [{ "key": "X-Content-Type-Options", "value": "nosniff" }]
+      }
+    ]
+  }
+}
+```
+
+- **Add the static folder to `apphosting`'s `ignore` list,** so App Hosting doesn't upload it with your app. Keep any entries the list already has.
+- **Header rules match the request's path.** With `cleanUrls` on, a rule for `/index.html` doesn't cover `/`, so use `**` for headers every page needs.
+
+### 15.3 Deploy it
+
+```powershell
+firebase deploy --only hosting:my-pay-page
+```
+
+- **Went well:** it ends with `Deploy complete!` and the site's `Hosting URL`.
+- **`--only hosting:my-pay-page` deploys just the static site.** `--only apphosting` still deploys just your app, so the two never ship together by accident.
+- **The window:** keep it open until it's back at the prompt. If you open a new one, `cd` into your project's folder first.
+
+### 15.4 Connect its subdomain
+
+Hosting asks for less than App Hosting (**Section 7**):
+
+1. In the Firebase console, open **Hosting**, and use the **site picker** to choose the new site, not your project's default one.
+2. Choose **Add custom domain**, and enter the subdomain, such as `pay.example.com`.
+3. Leave **Redirect … to an existing website** unticked, and choose **Continue**.
+4. **Quick setup** shows **one** record: a **CNAME** from `pay` to `my-pay-page.web.app`. There's no A, TXT or `_acme-challenge` record, unlike App Hosting. (An **Advanced** setup mode also exists.) **Verify** and **Close for now** are both there; you can close the dialog while you add the record.
+5. In Cloudflare, add the CNAME as **DNS only** (grey cloud), as in **Section 7.2**.
+
+**How long it took here:**
+- The new record showed in Cloudflare's dashboard at once, but **Cloudflare's own nameservers took about 8½ minutes to serve it.** Other records in the domain answered normally meanwhile, so nothing was wrong.
+- Firebase's **Verify** then said **Needs setup** at first. That's the same "remembered nothing here" delay as **Section 7.4**.
+- It moved on to **Minting certificate**, and HTTPS worked, with a valid certificate, **about 26 minutes** after the record was added.
+- **Before then, HTTPS fails with a certificate name mismatch,** while plain `http://` already redirects (301). That's expected while the certificate is being made.
+
+To check the record is public yet:
+
+```powershell
+Resolve-DnsName pay.example.com -Type CNAME -Server 1.1.1.1
+```
+
+- **Went well:** a row whose `NameHost` is `my-pay-page.web.app`.
+- **Only an `SOA` row, with no `CNAME` row:** it isn't public yet. Wait a few minutes and try again.
+- **The window** can be closed afterwards.
+
+---
+
+## 16. Troubleshooting
 
 | What you see | Why | What to do |
 |---|---|---|
@@ -1424,9 +1507,12 @@ async function runWatchJob() {
 | `firebase apphosting:secrets:set` fails with HTTP 400, **"Secret Payload cannot be empty"** | **Ctrl+V** pasted nothing into the hidden prompt | Run it again, paste with a single right-click, and accept a new version (13.3) |
 | The site's server gets **undefined** for a secret | The backend can't read it, or there's been no rollout since it was added | Check `apphosting.yaml` names it, run `firebase apphosting:secrets:grantaccess`, then roll out (13.3) |
 
+| The console says **"The project does not exist or you do not have permission to list apps in the project"** | Your browser's active Google account isn't the project's owner | Switch accounts with the account switcher (the owner's account may open under `/u/1/`). Or add the other account under **Project settings** > **Users and permissions** > **Add member**, role **Owner**; it shows **Invited to Owner** until that account accepts the email |
+| Cloudflare's **Add record** saved the wrong type (CAA instead of CNAME, or TLSA instead of TXT) | The type menu is a searchable list, and a click can land on its neighbour | Type the record type into the open list, then check it before saving |
+| A new subdomain's HTTPS gives a **certificate name mismatch**, while `http://` already redirects | Its certificate isn't made yet | Wait. One took about 26 minutes from adding the record (**Section 15.4**) |
 ---
 
-## 16. Sources
+## 17. Sources
 
 Menus move from time to time; if one looks different, the page will show its current name.
 

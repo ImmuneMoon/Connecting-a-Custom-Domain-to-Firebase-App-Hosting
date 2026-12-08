@@ -1104,7 +1104,8 @@ $bytes = [byte[]]::new(32)
 [System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
 [IO.File]::WriteAllText($file, [Convert]::ToBase64String($bytes))
 try {
-    firebase apphosting:secrets:set my-signing-key --project <project-id> --data-file $file
+    firebase apphosting:secrets:set my-signing-key --project <project-id> `
+        --data-file $file
 }
 finally {
     Remove-Item $file

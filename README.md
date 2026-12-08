@@ -1095,6 +1095,28 @@ The account ID names your account rather than unlocking it, so it could also be 
 - **The next rollout picks them up.** Push to `main`, or deploy (Section 10).
 - **Made a secret some other way,** such as in the Google Cloud console? Give the backend access with `firebase apphosting:secrets:grantaccess cloudflare-api-token --backend <backend-id>`.
 
+**A secret your site makes up itself,** such as a key for signing its own tokens, never needs pasting or showing. Generate it into a temporary file, store it with `--data-file`, and delete the file. Run it from your home folder rather than your project's, so nothing can edit your `apphosting.yaml`:
+
+```powershell
+Set-Location ~
+$file = Join-Path $env:TEMP ([guid]::NewGuid().ToString() + '.txt')
+$bytes = [byte[]]::new(32)
+[System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
+[IO.File]::WriteAllText($file, [Convert]::ToBase64String($bytes))
+try {
+    firebase apphosting:secrets:set my-signing-key --project <project-id> --data-file $file
+}
+finally {
+    Remove-Item $file
+}
+```
+
+- **It asks the same questions as above:** **Production**, **Yes** to granting access, and **No** to adding it to `apphosting.yaml` if your repository already names it, or will in a separate commit.
+- **Went well:** `Created new secret ...`, `Created new secret version .../versions/1`, and `Successfully set IAM bindings`.
+- **Check it:** `gcloud secrets versions list my-signing-key --project <project-id>` shows version `1` as `enabled`.
+- **Running `firebase apphosting:secrets:grantaccess` afterwards is harmless** if access was already granted. It prints the same `Successfully set IAM bindings`.
+- **The window** can be closed afterwards. The value was never shown, and the file is already deleted.
+
 ### 13.4 Check each value was saved
 
 This shows the secret's versions without showing the value:
@@ -1148,13 +1170,15 @@ Section 11 runs scheduled jobs with GitHub Actions. **Cloud Scheduler**, in the 
 
 These steps set up one job with the Google Cloud CLI (`gcloud`); the [Cloud Run guide](https://github.com/ImmuneMoon/Cloud-Run-Server-with-a-Custom-Domain) installs it. None of them needs a particular folder.
 
+**Why the terminal rather than the console:** the commands are exact, and their output shows every setting, so you can check the job afterwards. The Cloud console's **Cloud Scheduler** page works too.
+
 **Sign in first, if `gcloud` asks you to:**
 
 ```powershell
 gcloud auth login
 ```
 
-- **Went well:** your browser opens to sign in, then the window shows `You are now logged in as [...]`.
+- **Went well:** your browser opens; sign in with the project owner's Google account. The window then shows `You are now logged in as [...]` and `Your current project is [...]`.
 - **Closing the window doesn't sign you out.** The sign-in is kept for later windows.
 - **If a later command says `Reauthentication failed. cannot prompt during non-interactive execution`,** run `gcloud auth login` again in a normal PowerShell window.
 
@@ -1167,7 +1191,7 @@ gcloud iam service-accounts create watch-job-caller `
     --display-name "Signs the watch job's calls" --project <project-id>
 ```
 
-- **Went well:** it reports the service account was created, and returns to the prompt.
+- **Went well:** `Created service account [watch-job-caller].`, with its email address.
 - **Says it already exists:** you made it before. Carry on.
 - **`PERMISSION_DENIED`:** you're signed in as an account that can't manage the project. Sign in as its Owner (`gcloud auth login`).
 - **The window** can be closed afterwards.
@@ -1198,8 +1222,9 @@ gcloud scheduler jobs pause watch-job --location us-east4 --project <project-id>
 - **A new job starts enabled.** Its first run can be only minutes away. If your site's address isn't ready yet, for example because the feature is still switched off (**Section 10.5**), pause the job straight away, as above.
 - **The schedule** is the usual five-field cron format. `*/15 * * * *` means every 15 minutes.
 - **The audience** is the address the token is made for. Set it to the job's address, and have your site check it (14.4).
-- **Creating the job as the project's Owner** needed no extra grant. Anyone else needs **Service Account User** on the job's service account; without it, the create fails with a permission error.
-- **The window** can be closed once both commands are back at the prompt.
+- **Went well:** the create prints the job's settings, ending with `state: ENABLED`. Check that `oidcToken` shows your audience and service account. Then the pause prints `Job has been paused.`
+- **Denied `iam.serviceAccounts.actAs`:** your own account needs **Service Account User** on the job's service account. A project's Owner already has it.
+- **The window** can be closed once both commands are back at the prompt. Nothing secret is shown, so the output is safe to share with someone helping you.
 
 **Check it:**
 
@@ -1211,6 +1236,7 @@ gcloud scheduler jobs describe watch-job --location us-east4 --project <project-
 - **Went well:** one line, `PAUSED  */15 * * * *  https://example.com/api/jobs/watch`.
 - **`ENABLED`** instead of `PAUSED`: the pause didn't run. Run the pause command again.
 - **`NOT_FOUND`:** the name or `--location` doesn't match the create command.
+- **The audience and service account must match your site's settings exactly** (14.4). To read both back, use `--format "value(httpTarget.oidcToken.audience,httpTarget.oidcToken.serviceAccountEmail)"`.
 
 **When your site is ready,** turn the job on, and try it once without waiting for the schedule:
 

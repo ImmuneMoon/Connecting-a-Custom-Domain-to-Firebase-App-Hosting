@@ -1065,7 +1065,7 @@ It asks the same questions each time:
 - **`HTTP Error: 400, Secret Payload cannot be empty`:** nothing was pasted. Run it again and paste with a right-click (step 1).
 - **The window** can be closed once it's back at the prompt. The value went straight to Secret Manager; nothing is left in the window.
 
-**If the first try failed at the empty paste, check the backend can read the secret.** The empty try stopped before granting access, and the second run only added a version. In one setup, that showed up much later: the next build failed with code 9, "Error resolving secret version ... Please ensure the secret exists ... and that your App Hosting backend has access". Check now:
+**Check the backend can read the secret, after every `secrets:set`.** If the first try failed at the empty paste, it stopped before granting access, and the second run only added a version. It can also happen with no failure at all: one `secrets:set` created the secret but skipped all its usual questions, and so never granted access. The cause isn't known **(unsure)**, so check after every `secrets:set`. In one setup, that showed up much later: the next build failed with code 9, "Error resolving secret version ... Please ensure the secret exists ... and that your App Hosting backend has access". Check now:
 
 ```powershell
 gcloud secrets get-iam-policy cloudflare-api-token --project <project-id>

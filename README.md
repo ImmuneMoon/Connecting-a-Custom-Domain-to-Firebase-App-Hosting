@@ -700,7 +700,7 @@ On Firebase App Hosting (a Google load balancer and CDN in front of Cloud Run), 
 
 `[anything the visitor sent,] VISITOR, <site front-end IP>, <Google IP>`
 
-So **the visitor is the third entry from the end.** Google's load-balancer docs describe only one entry after the client, which was wrong here. A project on Cloud Functions found the visitor **last**. Anything in front of the visitor's entry can be faked by the visitor, so never read from the front.
+So **the visitor is the third entry from the end.** Google's load-balancer docs describe only one entry after the client, which was wrong here. **On Cloud Functions (2nd gen), the caller is the last entry:** another site proved that live, when every real webhook got through its allowlist on the first try and a request from a developer's computer was refused. Anything in front of the visitor's entry can be faked by the visitor, so never read from the front.
 
 ```ts
 // lib/caller-ip.ts: the visitor's IP address, from the X-Forwarded-For header.
@@ -728,6 +728,7 @@ export function callerIp(forwardedFor: string | null): string | null {
 2. Find your own public IP address. In PowerShell: `Invoke-RestMethod https://api.ipify.org`.
 3. Call the route twice: once plainly, and once with a fake header, `curl.exe -s -H "X-Forwarded-For: 203.0.113.7" https://example.com/<your-test-route>`.
 4. **Went well:** the chosen entry is your real IP both times, and never `203.0.113.7`. Then remove the route.
+   - **Keep one log line for good:** whenever your site refuses a request by its address, log the address it picked. A wrong choice then shows up at once.
 5. **The window** can be closed afterwards.
 
 ---

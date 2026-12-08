@@ -694,6 +694,42 @@ That should still give your main site.
 
 **Caching:** App Hosting's CDN keeps cached pages per address. Pages that differ by address should still never be cached for long. Next.js marks its prebuilt pages cacheable for a long time, so give anything the second address serves `Cache-Control: no-store` (or `no-cache`). If the second address ever served the wrong page and you fix it, check it in a private window after the next rollout.
 
+**The visitor's IP address: X-Forwarded-For.** You need it for per-visitor rate limits, and for allowing only a payment provider's addresses to call your webhook. Like the domain, it arrives in a header, and where it sits in that header depends on the platform.
+
+On Firebase App Hosting (a Google load balancer and CDN in front of Cloud Run), one site found the header arrives as:
+
+`[anything the visitor sent,] VISITOR, <site front-end IP>, <Google IP>`
+
+So **the visitor is the third entry from the end.** Google's load-balancer docs describe only one entry after the client, which was wrong here. A project on Cloud Functions found the visitor **last**. Anything in front of the visitor's entry can be faked by the visitor, so never read from the front.
+
+```ts
+// lib/caller-ip.ts: the visitor's IP address, from the X-Forwarded-For header.
+// On Firebase App Hosting the visitor was the THIRD entry from the end:
+//   [anything the visitor sent,] VISITOR, <site front-end IP>, <Google IP>
+// Other platforms differ (one on Cloud Functions found the visitor LAST), so prove
+// the position on yours before relying on it.
+const VISITOR_POSITION_FROM_END = 3;
+
+// Returns null rather than guessing when the header is shorter than expected.
+export function callerIp(forwardedFor: string | null): string | null {
+  const entries = (forwardedFor ?? '')
+    .split(',')
+    .map((entry) => entry.trim())
+    .filter(Boolean);
+  if (entries.length < VISITOR_POSITION_FROM_END) return null;
+  return entries[entries.length - VISITOR_POSITION_FROM_END];
+}
+```
+
+**Get it wrong, and it fails quietly:** a webhook IP allowlist refuses every delivery with 403, and per-visitor rate limits become one bucket shared by everyone.
+
+**Prove the position on your own site** before relying on it:
+1. Add a temporary route that logs only the header's **number of entries** and the **entry it chose**, never the whole header.
+2. Find your own public IP address. In PowerShell: `Invoke-RestMethod https://api.ipify.org`.
+3. Call the route twice: once plainly, and once with a fake header, `curl.exe -s -H "X-Forwarded-For: 203.0.113.7" https://example.com/<your-test-route>`.
+4. **Went well:** the chosen entry is your real IP both times, and never `203.0.113.7`. Then remove the route.
+5. **The window** can be closed afterwards.
+
 ---
 
 ## 10. Deploying Changes from Now On

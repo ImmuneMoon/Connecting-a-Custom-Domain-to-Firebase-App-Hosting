@@ -49,6 +49,8 @@ For letting your site store users' files, see [Private Cloud Storage for a Next.
 
 Need a server that keeps connections open, such as a WebSocket server, on an address like `live.example.com`? See [Run a Small Server on Google Cloud Run with a Custom Domain](https://github.com/ImmuneMoon/Cloud-Run-Server-with-a-Custom-Domain). It runs in the same project, with its address in the same Cloudflare DNS.
 
+Selling use of a relay for an app whose users connect to each other over WebRTC? [A Paid TURN Relay with Cloudflare Realtime](https://github.com/ImmuneMoon/TURN-Relay-with-Cloudflare-Realtime) builds on Sections 13 and 14 of this guide.
+
 Putting a portfolio online? [Web Developer Careers, Portfolio and Freelancing](https://github.com/ImmuneMoon/Web-Developer-Careers-Portfolio-and-Freelancing#32-putting-it-online) covers what a portfolio site should show and where to host it.
 
 ---
@@ -1043,7 +1045,7 @@ gh api repos/OWNER/SITE-REPO/actions/permissions/workflow
 
 ## 13. Give Your Site a Cloudflare API Token
 
-Some sites call Cloudflare's API from their own server. For example, a site that sells use of a relay may read Cloudflare's account analytics to see how much each customer used, and stop at a monthly cap. That needs a Cloudflare API token that can do only what the site needs, stored as an App Hosting secret so it never sits in your code.
+Some sites call Cloudflare's API from their own server. For example, a site that sells use of a relay may read Cloudflare's account analytics to see how much each customer used, and stop at a monthly cap. That needs a Cloudflare API token that can do only what the site needs, stored as an App Hosting secret so it never sits in your code. [A Paid TURN Relay with Cloudflare Realtime](https://github.com/ImmuneMoon/TURN-Relay-with-Cloudflare-Realtime) builds that relay.
 
 These steps make a read-only analytics token. The notes mark the places where the dashboard no longer matches older instructions.
 

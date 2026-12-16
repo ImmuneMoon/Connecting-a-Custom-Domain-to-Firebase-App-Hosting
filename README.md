@@ -159,7 +159,7 @@ You keep the domain registered at Squarespace and keep paying for it there. Only
 
 ### 2.1 Add the domain to Cloudflare
 
-1. Sign in at [dash.cloudflare.com](https://dash.cloudflare.com), open **Domains**, and choose **Onboard a domain** (older dashboards say **Add a domain**).
+1. Open your web browser, click in the address bar at the top, type `dash.cloudflare.com`, and press **Enter**. Sign in (unsure of the button's label). Then open **Domains**, and choose **Onboard a domain** (older dashboards say **Add a domain**).
 2. Type your domain, `example.com`, with nothing before it: no `www`, no `https://`.
 3. Leave the **quick scan for DNS records** on, and continue. Cloudflare says the scan may not find every record. If you know of one it missed (an email record, say), add it by hand before activating.
 4. Choose the **Free** plan.
@@ -169,7 +169,7 @@ You keep the domain registered at Squarespace and keep paying for it there. Only
 
 A Squarespace domain comes with records pointing at Squarespace's own website servers. Since your site will be on Firebase, remove those, and keep anything to do with email.
 
-**Delete** (these usually have the orange cloud):
+Still in Cloudflare, on that list of imported records, **delete** these (they usually have the orange cloud):
 
 | Record | Why it's there |
 |---|---|
@@ -194,7 +194,7 @@ Together, the three TXT records stop anyone sending fake email "from" your domai
 
 DNSSEC signs your DNS answers. The signatures belong to Squarespace's nameservers, so if DNSSEC is still on when you switch to Cloudflare's, the internet sees answers whose signatures don't match, and your domain can **stop working entirely for a day or more**.
 
-1. Go to your Squarespace **Domains** dashboard and open the domain.
+1. **Switch to Squarespace** (a separate website), and keep Cloudflare's tab open for 2.4. Press **Ctrl+T** for a new browser tab, go to Squarespace's website, and sign in (unsure of the exact address and the button's label). Go to your Squarespace **Domains** dashboard and open the domain: click its name, `example.com`, in the list.
 2. Open **DNS**, then **DNSSEC**.
 3. If **DNS Security Extensions** is on, switch it off and **Confirm**. If it was already off, carry on.
 
@@ -202,9 +202,9 @@ Squarespace says it turns DNSSEC off by itself when you switch to custom nameser
 
 ### 2.4 Switch Squarespace to Cloudflare's nameservers
 
-Back in Cloudflare, press **Continue to activation**. Cloudflare shows **two nameservers**, for example `ada.ns.cloudflare.com` and `bob.ns.cloudflare.com`. Yours will have different names; use the ones Cloudflare shows you.
+Back in Cloudflare (click its tab at the top of your browser), press **Continue to activation**. Cloudflare shows **two nameservers**, for example `ada.ns.cloudflare.com` and `bob.ns.cloudflare.com`. Yours will have different names; use the ones Cloudflare shows you.
 
-Then in Squarespace:
+Then **switch back to Squarespace** (click its tab), and keep Cloudflare's tab open to copy the nameservers from:
 
 1. Open the domain, then **DNS**, then **Domain Nameservers**.
 2. Choose **Use Custom Nameservers**. Squarespace asks for your password again (and your two-step code, if you use one), then shows a note about DNSSEC. Press **Continue** at each.
@@ -217,18 +217,30 @@ Then in Squarespace:
 
 The internet usually notices the change within an hour, sometimes much faster. Until Cloudflare does, the domain's status is **Pending Nameserver Update**. Cloudflare checks by itself every so often, and emails you when the domain is **Active**. The Overview page then says **"Your domain is now protected by Cloudflare"**. A free-plan domain that stays pending for 28 days is removed from Cloudflare, so don't leave this step half-done.
 
-You can check from your own computer at any time. In PowerShell:
+You can check from your own computer at any time. In PowerShell on your PC: press the **Windows key**, type `powershell`, and press **Enter**. Then type or paste these, pressing **Enter** after each:
 
 ```powershell
 Resolve-DnsName example.com -Type NS -Server 1.1.1.1
 Resolve-DnsName example.com -Type NS -Server 8.8.8.8
 ```
 
-Both should list Cloudflare's two nameservers. On macOS or Linux:
+- `Resolve-DnsName example.com -Type NS` asks which nameservers answer for your domain (`NS` means nameserver records).
+- `-Server 1.1.1.1` asks Cloudflare's public DNS service, and `-Server 8.8.8.8` asks Google's. Two services giving the same answer show the change has spread.
+
+Both should list Cloudflare's two nameservers.
+
+- **Went well:** each command shows rows whose `NameHost` is one of the two `….ns.cloudflare.com` names Cloudflare gave you.
+- **Still shows `squarespacedns.com` names:** the change hasn't reached that DNS service yet. Wait half an hour and run it again.
+- **An error saying the name doesn't exist:** check the domain is spelled right, with no `www` or `https://`.
+- **The window** can be closed afterwards.
+
+On macOS or Linux, in a terminal:
 
 ```bash
 dig +short NS example.com @1.1.1.1
 ```
+
+`+short NS` prints only the nameservers, and `@1.1.1.1` asks Cloudflare's DNS service. It should print the same two names.
 
 > **No "Check nameservers now" button?** Some versions of the dashboard don't show one. Just wait for the email or the Overview page to change.
 
@@ -240,7 +252,7 @@ dig +short NS example.com @1.1.1.1
 
 ### 3.1 Always Use HTTPS
 
-1. In Cloudflare, open your domain, then **SSL/TLS**, then **Edge Certificates**.
+1. Back in Cloudflare (click its tab, or type `dash.cloudflare.com` in your browser's address bar and press **Enter**), open your domain (click `example.com` in your list of domains), then **SSL/TLS**, then **Edge Certificates**.
 2. Turn on **Always Use HTTPS**.
 
 This sends `http://` visitors to `https://`. It only affects orange-cloud records; Firebase handles HTTPS itself for the grey ones. If you can't find the switch, the encryption mode (3.2) is set to Off, which hides it.
@@ -261,7 +273,7 @@ When a record has the orange cloud, a visit makes two connections:
 
 There's also **Strict (SSL-Only Origin Pull)**, which is for paid plans and can be ignored.
 
-To see or change it: **SSL/TLS**, then **Overview**. In the newer dashboard, the **Configure** button at the top right offers **Automatic SSL/TLS** or **Custom SSL/TLS**; under Custom you pick the mode. Some accounts haven't been moved to Automatic yet, and see only the list of modes. It is not on the Edge Certificates page.
+To see or change it, in Cloudflare: **SSL/TLS**, then **Overview**. In the newer dashboard, the **Configure** button at the top right offers **Automatic SSL/TLS** or **Custom SSL/TLS**; under Custom you pick the mode. Some accounts haven't been moved to Automatic yet, and see only the list of modes. It is not on the Edge Certificates page.
 
 In this guide **no orange-cloud record points at a real server** (`www` points nowhere; see 3.3), so the mode makes no difference today. Full, Full (strict) or Automatic are all good choices. Avoid Flexible.
 
@@ -269,7 +281,7 @@ In this guide **no orange-cloud record points at a real server** (`www` points n
 
 Visitors often type `www.`. Cloudflare can send them on to `example.com` itself, so Firebase never needs to know about `www`.
 
-**Part 1: a stand-in record.** Open **DNS**, then **Records**, then **Add record**:
+**Part 1: a stand-in record.** Still in Cloudflare, open **DNS**, then **Records**, then **Add record**:
 
 | Field | Value |
 |---|---|
@@ -292,14 +304,20 @@ Visitors often type `www.`. Cloudflare can send them on to `example.com` itself,
 
 If Cloudflare warns **"This rule may not apply to your traffic"**, check that the `www` record from Part 1 is there and orange. If it is, choose **Ignore and deploy rule anyway**: the warning can show while the domain is still pending.
 
-**Test it** once the domain is Active. In PowerShell, use `curl.exe`, not `curl`, which in Windows PowerShell is a different command:
+**Test it** once the domain is Active. In PowerShell on your PC (press the **Windows key**, type `powershell`, and press **Enter**), use `curl.exe`, not `curl`, which in Windows PowerShell is a different command:
 
 ```powershell
 curl.exe -sI "https://www.example.com/pricing?x=1"
 curl.exe -sI "http://www.example.com/pricing"
 ```
 
+`curl.exe` asks a web address for a page, as a browser would. `-s` hides its progress meter, and `-I` asks for the headers only (the status line and `Location:`), not the page itself.
+
 The first should answer `301 Moved Permanently`, with `Location: https://example.com/pricing?x=1`. The second should give a 301 to `https://www.example.com/pricing`, and from there the rule takes over.
+
+- **Went well:** each answer's first line has `301`, and its `Location:` line shows where it leads, as above.
+- **Nothing at all:** curl couldn't reach the address (`-s` hides its error). The domain may not be Active yet, or `www` may be in its first half hour (see below). Wait, then run it again.
+- **The window** can be closed afterwards.
 
 > **Right after the domain turns Active,** `www` can show as "doesn't exist" for up to half an hour, even with the record correct. Cloudflare is still switching the newly active domain on. Wait, then test again.
 >
@@ -311,7 +329,7 @@ The first should answer `301 Moved Permanently`, with `Location: https://example
 
 ### 4.1 Create the project
 
-1. Go to [console.firebase.google.com](https://console.firebase.google.com) and choose **Create a project**.
+1. **Switch to the Firebase console** (a separate website): press **Ctrl+T** for a new browser tab, type `console.firebase.google.com` in the address bar, and press **Enter**. Sign in with your Google account if it asks. Then choose **Create a project**.
 2. **Name** it, accept the terms, and continue.
 3. **The project ID** appears under the name. It's permanent, and visitors see it: Google's sign-in window says *"to continue to **your-project-id**.firebaseapp.com"*. Firebase may add characters to make it unique (like `mysite-1a2b3`). Edit it now if you want a cleaner one; you can't later.
 4. Two optional steps follow: **Gemini in Firebase**, and **Set up Google Analytics**. Skip Analytics if you don't want analytics on your site. You can add it later, under **Project settings**, **Integrations**.
@@ -321,9 +339,9 @@ The first should answer `301 Moved Permanently`, with `Location: https://example
 
 App Hosting needs a project on the pay-as-you-go Blaze plan, and won't create anything on the free Spark plan. Blaze still includes no-cost allowances (for example, some bandwidth each month), so a small site with little traffic usually costs little.
 
-1. In the console, choose **Upgrade** (near the plan name, "Spark", at the bottom of the left menu) and pick **Blaze**.
+1. In the Firebase console, choose **Upgrade** (near the plan name, "Spark", at the bottom of the left menu) and pick **Blaze**.
 2. Create or choose a Google Cloud **billing account**, and add your card.
-3. **Set a budget alert**, for example $10 a month. The upgrade offers one. To add one later: **Settings**, then **Usage and billing**, then **Details & settings**, then **Budget alerts**. Or, in the Google Cloud console, search for **Budgets**. Either way you reach **Budgets & caps**, once called **Budgets & alerts**. Its first page asks which billing account, then offers **Go to budgets and alerts page**.
+3. **Set a budget alert**, for example $10 a month. The upgrade offers one. To add one later: **Settings**, then **Usage and billing**, then **Details & settings**, then **Budget alerts**. Or, in the Google Cloud console (a separate website: press **Ctrl+T**, type `console.cloud.google.com` in the address bar, and press **Enter**), click the search box at the top of the page and search for **Budgets**. Either way you reach **Budgets & caps**, once called **Budgets & alerts**. Its first page asks which billing account, then offers **Go to budgets and alerts page**.
 
 **Check for an existing budget before making one.** The upgrade may already have made a project-wide monthly budget, with alerts at several percentages. That budget covers every Google service the project uses, including ones you add later.
 
@@ -332,7 +350,7 @@ Budgets and spend caps behave differently:
 - **A spend cap pauses its service** when the cap is reached. Firebase may have made some for you, such as **Generated spend cap (Firebase Console)** rows for Cloud Run and other services. App Hosting runs your site on Cloud Run, so a Cloud Run cap that's reached **takes your site offline**.
 
 **Set each cap high enough that normal growth never reaches it,** while a runaway bill is still stopped. One setup raised Firebase's generated $100 Cloud Run cap to $1,000:
-1. On **Budgets & caps**, choose the **Generated spend cap (Firebase Console)** row for Cloud Run. The list may only show which service a row is for once you expand its project; the edit page says it.
+1. On **Budgets & caps**, in the Google Cloud console, choose the **Generated spend cap (Firebase Console)** row for Cloud Run. The list may only show which service a row is for once you expand its project; the edit page says it.
 2. Under **Amount**, change **Target amount**, and **Save**. Leave **Spend cap enforcement** on.
 
 The row then shows the spend so far against the new cap, and **Configured**.
@@ -341,7 +359,7 @@ The row then shows the spend so far against the new cap, and **Configured**.
 
 If your site has accounts:
 
-1. Open **Security**, then **Authentication**, and press **Get started**.
+1. Back in the Firebase console, open **Security**, then **Authentication**, and press **Get started**.
 2. **Sign-in method** tab:
    - **Email/Password:** enable it and **Save**. Inside it, **Email link (passwordless sign-in)** is a second switch: turn it on only if your site offers sign-in links by email.
    - **Google:** enable it. It asks for a **support email** to show in the sign-in window.
@@ -355,7 +373,7 @@ For Google sign-in on your own domain, a **pop-up** sign-in (`signInWithPopup` i
 
 A sign-in link lets someone type only their email. Firebase emails them a one-time link, and opening it signs them in. To offer it:
 
-1. In **Security**, **Authentication**, **Sign-in method**, open **Email/Password**.
+1. In the Firebase console, in **Security**, **Authentication**, **Sign-in method**, open **Email/Password**.
 2. Make sure **Email/Password** itself is enabled: sign-in links need it.
 3. Turn on **Email link (passwordless sign-in)** too, and **Save**.
 4. Check that your domain is in **Authorized domains** (step 3 above). The link brings people back to a page on your site, and Firebase only sends them to an authorized domain.
@@ -394,7 +412,7 @@ Firebase sends account emails (confirming an address, resetting a password) from
 
 If your site uses Cloud Firestore:
 
-1. Open **Databases & Storage**, then **Firestore**. Some consoles show it under **Product categories**, with a **NoSQL** step on the way.
+1. In the Firebase console, open **Databases & Storage**, then **Firestore**. Some consoles show it under **Product categories**, with a **NoSQL** step on the way.
 2. **Create database.** If it asks for an edition, keep the default (Standard).
 3. Choose **production mode**. It starts by refusing every read and write from browsers, which is the safe start. Your own rules open what you need.
 4. **Choose a location near you and your visitors.** It can't be changed later.
@@ -403,7 +421,7 @@ Production mode's default rules stay until you deploy your own with the Firebase
 
 ### 4.5 Register a web app, and put its config in apphosting.yaml
 
-1. Open **Project settings** (the gear icon), then **General**, then **Your apps**, and choose the **Web** icon (`</>`).
+1. In the Firebase console, open **Project settings** (the gear icon), then **General**, then **Your apps**, and choose the **Web** icon (`</>`).
 2. Give it a nickname. **Don't** tick "Also set up Firebase Hosting": you're using App Hosting, which is a different product.
 3. **Register app.** Firebase shows a `firebaseConfig` like this:
 
@@ -422,7 +440,7 @@ Production mode's default rules stay until you deploy your own with the Firebase
 
 If the config includes a `measurementId`, that's Google Analytics. Leave it out if you don't want analytics.
 
-A common way to give these to a Next.js app on App Hosting is the `env` section of **`apphosting.yaml`**, at the root of your repository:
+A common way to give these to a Next.js app on App Hosting is the `env` section of **`apphosting.yaml`**, at the root of your repository. Edit it on your PC, in your project's folder: open the folder in your code editor, and open `apphosting.yaml` at the top level of the folder (if there isn't one, create a file with that name there).
 
 ```yaml
 runConfig:
@@ -457,7 +475,7 @@ App Hosting builds your site from a GitHub repository, so your code needs to be 
 
 ### 5.1 Make sure nothing secret is in it
 
-Before publishing, check that your `.gitignore` keeps out anything private. For example:
+Before publishing, check that your `.gitignore` (in your project's folder on your PC) keeps out anything private. Open it in your code editor, from your project's folder, as in 4.5. For example:
 
 ```gitignore
 # secrets and local settings: never committed
@@ -479,7 +497,7 @@ A Firebase **service account key**, a JSON file with `"type": "service_account"`
 
 > **Common mistake:** creating a *new, empty* repository in GitHub Desktop, in a different folder. Your code isn't in it. Publish the folder your code is already in.
 
-1. In GitHub Desktop: **File**, then **Add local repository**, and choose your project's folder.
+1. Open GitHub Desktop, the app on your PC: press the **Windows key**, type `GitHub Desktop`, and press **Enter**. Then choose **File**, then **Add local repository**, and choose your project's folder.
    - If it says the folder isn't a Git repository, choose **create a repository** there instead.
 2. **Is your work on `main`?** At the top, **Current branch** shows the branch.
    - If your work is on another branch, switch to **main**, then choose **Branch**, then **Merge into current branch**, pick your branch, and merge. If `main` has nothing of its own since, this is a simple **fast-forward**, with nothing to resolve.
@@ -496,7 +514,7 @@ A **backend** is App Hosting's name for one deployed site, built from one reposi
 
 Before you start, make sure your repository has a **lock file** (`package-lock.json` for npm) committed. App Hosting builds with `npm run build`, and the build fails without one.
 
-1. In the Firebase console, open **Hosting & Serverless**, then **App Hosting**, and press **Get started**, or **Create backend**. If it asks you to upgrade first, that's the Blaze plan from 4.2.
+1. Back in the Firebase console (console.firebase.google.com), open **Hosting & Serverless**, then **App Hosting**, and press **Get started**, or **Create backend**. If it asks you to upgrade first, that's the Blaze plan from 4.2.
 2. **Choose a primary region:** one near your Firestore location.
 3. **Connect to GitHub:**
    - A GitHub window opens; allow pop-ups for the Firebase console if nothing appears.
@@ -515,7 +533,7 @@ Before you start, make sure your repository has a **lock file** (`package-lock.j
 
 The console may show these steps in a slightly different order or wording; the choices are the same.
 
-The first **rollout** builds and starts your site. It usually takes 5 to 10 minutes; watch it in the backend's **Rollouts** tab. App Hosting also reports each rollout on GitHub, as a check beside the commit.
+The first **rollout** builds and starts your site. It usually takes 5 to 10 minutes; watch it in the backend's **Rollouts** tab, until the newest rollout shows that it succeeded (unsure of the exact wording). App Hosting also reports each rollout on GitHub, as a check beside the commit.
 
 **If the rollout succeeds,** the backend has its own address:
 
@@ -523,9 +541,16 @@ The first **rollout** builds and starts your site. It usually takes 5 to 10 minu
 https://my-site--your-project-id.REGION.hosted.app
 ```
 
-Open it: that's your live site, before the custom domain. Test it now (Section 8's checks work on it too).
+Copy it from the backend's page in the Firebase console (unsure where on the page it shows), paste it into your browser's address bar, and press **Enter**: that's your live site, before the custom domain. Test it now (Section 8's checks work on it too).
 
-**If the rollout fails,** open it and follow its link to the **build log**. The error is near the end, in red. A build that fails on App Hosting usually fails the same way on your own computer: run `npm ci`, then `npm run build`, there first.
+**If the rollout fails,** open it and follow its link to the **build log**. The error is near the end, in red. A build that fails on App Hosting usually fails the same way on your own computer: run `npm ci`, then `npm run build`, there first (in PowerShell, in your project's folder).
+
+- **To open PowerShell there:** in File Explorer, open your project's folder, click in the address bar at the top, type `powershell`, and press **Enter**. A PowerShell window opens in that folder.
+- `npm ci` installs exactly the package versions in `package-lock.json`, as App Hosting does. It empties and refills the `node_modules` folder.
+- `npm run build` builds the site, as App Hosting does.
+- **Went well:** both finish without an error, back at the prompt.
+- **An error:** it's usually the same one as in the build log. Fix it, then commit and push (10.1) for a new rollout.
+- **The window** can be closed once it's back at the prompt.
 
 ---
 
@@ -533,7 +558,7 @@ Open it: that's your live site, before the custom domain. Test it now (Section 8
 
 ### 7.1 Add each domain in Firebase
 
-1. In your backend, open the **Settings** tab, then **Add custom domain**.
+1. In the Firebase console (console.firebase.google.com), open your backend: **Hosting & Serverless**, then **App Hosting**, then **View** on your backend (for example `my-site`). Open the **Settings** tab, then **Add custom domain**.
 2. Type `example.com`.
 3. If there's a box to **redirect** to another domain, leave it **unticked**. That's only for a domain that should forward somewhere else. You've already handled `www` in Cloudflare (3.3).
 4. Continue, and keep **Connect a new domain** selected.
@@ -553,7 +578,7 @@ For each domain, Firebase usually gives three records:
 | **TXT** `example.com` → `fah-claim=…` | proves you own the domain |
 | **CNAME** `_acme-challenge_…example.com` → `….authorize.certificatemanager.goog` | lets Google issue the HTTPS certificate |
 
-In Cloudflare, add each one under **DNS**, then **Records**, then **Add record**:
+**Switch to Cloudflare** (a separate website): click its tab, or press **Ctrl+T**, type `dash.cloudflare.com` in the address bar, and press **Enter**. Keep Firebase's page open in its own tab to copy from. Open your domain (click `example.com` in your list of domains), and add each one under **DNS**, then **Records**, then **Add record**:
 
 | Field | What to enter |
 |---|---|
@@ -587,13 +612,13 @@ If Firebase lists any records to **remove**, read them before removing anything.
 
 ### 7.3 Verify
 
-Back in Firebase, press **Verify records** for each domain. Records Firebase has seen disappear from its list.
+Back in Firebase (click its tab), press **Verify records** for each domain. Records Firebase has seen disappear from its list.
 
 ### 7.4 "DNS changes not yet detected"
 
 Firebase often sees some records at once (typically the TXT) and others late (the A and the CNAME). The likely reason: Firebase looked those names up the moment you added the domain, before the records existed, and the "nothing here" answer is remembered for **30 minutes** (see the caching note in [Section 1](#1-how-the-pieces-fit-together)).
 
-Check that your records are right, from your own computer:
+Check that your records are right, from your own computer, in PowerShell (press the **Windows key**, type `powershell`, and press **Enter**):
 
 ```powershell
 Resolve-DnsName example.com -Type A -Server 1.1.1.1
@@ -602,11 +627,16 @@ Resolve-DnsName example.com -Type TXT -Server 1.1.1.1
 Resolve-DnsName _acme-challenge_a1b2c3d4e5f6.example.com -Type CNAME -Server 1.1.1.1
 ```
 
+- Each line asks one public DNS service (`1.1.1.1` is Cloudflare's, `8.8.8.8` is Google's) for one record: `-Type A` the address, `-Type TXT` the `fah-claim` line, and `-Type CNAME` the certificate record. Use your own `_acme-challenge_…` name, as Firebase shows it.
+- **Went well:** each answer shows the value Firebase gave you: the IP address in the `IPAddress` column, the `fah-claim=…` text in `Strings`, and the `….authorize.certificatemanager.goog` name in `NameHost`.
+- **An error saying the name doesn't exist, or a different value:** recheck that record in Cloudflare (7.2): its Name, its value, and the grey cloud. An orange cloud shows Cloudflare's addresses in place of Firebase's.
+- **The window** can be closed afterwards.
+
 If they answer with Firebase's values, **there's nothing to fix: wait.** Pressing Verify again won't speed it up. If a record is still missing in Firebase **an hour** after it answers correctly everywhere, remove the domain in Firebase and add it again, so it asks afresh.
 
 ### 7.5 The certificate
 
-Each domain moves through **Needs setup**, **Pending** and **Minting Certificate**, to **Connected**. Minting usually takes up to a few hours, and Firebase says it can take up to 24. Once it says **Connected**, `https://example.com` serves your site.
+In the Firebase console, each domain moves through **Needs setup**, **Pending** and **Minting Certificate**, to **Connected**. Minting usually takes up to a few hours, and Firebase says it can take up to 24. Once it says **Connected**, `https://example.com` serves your site.
 
 > **CAA records:** if your domain has any CAA records (they say which companies may issue certificates for it), they must allow both `letsencrypt.org` and `pki.goog`, or Firebase can't get a certificate. If you have none, any company may, and there's nothing to do.
 
@@ -616,7 +646,7 @@ Each domain moves through **Needs setup**, **Pending** and **Minting Certificate
 
 ### 8.1 From the command line
 
-In PowerShell, again with `curl.exe`:
+In PowerShell on your PC (press the **Windows key**, type `powershell`, and press **Enter**), again with `curl.exe`. As in 3.3, `-s` hides the progress meter and `-I` asks for the headers only:
 
 ```powershell
 curl.exe -sI https://example.com/
@@ -632,16 +662,20 @@ curl.exe -sI https://app.example.com/
 | `https://www.example.com/about?x=1` | `301`, to `https://example.com/about?x=1` (Cloudflare does this) |
 | `https://app.example.com/` | whatever your app serves there (see Section 9) |
 
-A browser's **private window** is a good second test: it has no cached pages or sign-ins.
+- **Went well:** each answer's first line has the number in the table, and each `301` has a `Location:` line showing where it leads.
+- **Nothing at all, for an address:** curl couldn't reach it (`-s` hides the error). Check the domain shows **Connected** in Firebase (7.5), then try again.
+- **The window** can be closed afterwards.
+
+A browser's **private window** (**Ctrl+Shift+N** in Chrome and Edge, **Ctrl+Shift+P** in Firefox) is a good second test: it has no cached pages or sign-ins.
 
 ### 8.2 Sign in for real
 
-1. Open `https://example.com`, wherever your sign-in page is, and **create an account**.
+1. In your browser, click in the address bar, type `https://example.com`, and press **Enter**. Open wherever your sign-in page is, and **create an account**.
    - With email and password: open the confirmation email (from `noreply@your-project-id.firebaseapp.com`; check spam), click its link, then sign out and sign in again. A sign-in made *before* confirming still carries "not confirmed".
-   - With Google: the email counts as confirmed straight away. If the Google window says the domain isn't authorized, add it under Authentication's **Authorized domains** (4.3).
+   - With Google: the email counts as confirmed straight away. If the Google window says the domain isn't authorized, add it in the Firebase console, under Authentication's **Authorized domains** (4.3).
 2. Check that your site shows you as signed in.
 
-**If your server code uses Firebase Admin** (for example to make session cookies, or read Firestore on the server), App Hosting runs it as its own Google account, without any key file. If signing in works in the browser but the server still treats you as signed out, look in the backend's logs for a **permission** error. The usual fix is giving App Hosting's account (`firebase-app-hosting-compute@your-project-id.iam.gserviceaccount.com`) the roles it's missing in Google Cloud's **IAM** page, such as **Firebase Authentication Admin** or **Cloud Datastore User**. Give only what the error names.
+**If your server code uses Firebase Admin** (for example to make session cookies, or read Firestore on the server), App Hosting runs it as its own Google account, without any key file. If signing in works in the browser but the server still treats you as signed out, look in the backend's logs for a **permission** error. The usual fix is giving App Hosting's account (`firebase-app-hosting-compute@your-project-id.iam.gserviceaccount.com`) the roles it's missing on the **IAM** page of the Google Cloud console (console.cloud.google.com: type `IAM` in the search box at the top), such as **Firebase Authentication Admin** or **Cloud Datastore User**. Give only what the error names.
 
 ---
 
@@ -680,11 +714,20 @@ export function proxy(request: NextRequest) {
 export const config = { matcher: ['/((?!_next/static|_next/image).*)'] };
 ```
 
-**To test it on your own computer,** add the names to the dev server's address. Browsers send `*.localhost` to your own machine:
+**To test it on your own computer,** in PowerShell, add the names to the dev server's address. Browsers send `*.localhost` to your own machine:
 
 ```powershell
 curl.exe -s -o NUL -w "%{http_code}`n" -H "Host: localhost:3000" -H "X-Forwarded-Host: app.example.com" http://127.0.0.1:3000/
 ```
+
+This needs your site running on your computer, at `localhost:3000`, in another window (unsure of your project's start command; Next.js projects usually use `npm run dev`). Run the line above in a second PowerShell window (press the **Windows key**, type `powershell`, and press **Enter**).
+
+- `-H "Host: localhost:3000"` and `-H "X-Forwarded-Host: app.example.com"` send the two headers App Hosting would send for your second address.
+- `-o NUL` throws the page away, and `-w "%{http_code}`n"` prints only its status code, then a new line.
+- **Went well:** `200`: the page answered.
+- **`404`:** the route the proxy rewrites to (`/app-area` in the example) doesn't exist in your app yet.
+- **`000`:** nothing answered at port 3000. Start your site, then run it again.
+- **The window** can be closed afterwards. Keep your site's own window open while you test.
 
 **And on the live site, check it can't be fooled.** A visitor-sent header shouldn't switch addresses:
 
@@ -692,7 +735,11 @@ curl.exe -s -o NUL -w "%{http_code}`n" -H "Host: localhost:3000" -H "X-Forwarded
 curl.exe -sI -H "X-Forwarded-Host: app.example.com" https://example.com/
 ```
 
-That should still give your main site.
+That should still give your main site. `-H` adds a fake `X-Forwarded-Host` header, as any visitor could.
+
+- **Went well:** the same status line and headers as for `curl.exe -sI https://example.com/` without the header (8.1).
+- **A different answer:** the visitor's header may have switched addresses. Check your code reads the last `X-Forwarded-Host` entry, as `visitorHost` does.
+- **The window** can be closed afterwards.
 
 **Caching:** App Hosting's CDN keeps cached pages per address. Pages that differ by address should still never be cached for long. Next.js marks its prebuilt pages cacheable for a long time, so give anything the second address serves `Cache-Control: no-store` (or `no-cache`). If the second address ever served the wrong page and you fix it, check it in a private window after the next rollout.
 
@@ -726,9 +773,9 @@ export function callerIp(forwardedFor: string | null): string | null {
 **Get it wrong, and it fails quietly:** a webhook IP allowlist refuses every delivery with 403, and per-visitor rate limits become one bucket shared by everyone.
 
 **Prove the position on your own site** before relying on it:
-1. Add a temporary route that logs only the header's **number of entries** and the **entry it chose**, never the whole header.
-2. Find your own public IP address. In PowerShell: `Invoke-RestMethod https://api.ipify.org`.
-3. Call the route twice: once plainly, and once with a fake header, `curl.exe -s -H "X-Forwarded-For: 203.0.113.7" https://example.com/<your-test-route>`.
+1. In your site's code, add a temporary route that logs only the header's **number of entries** and the **entry it chose**, never the whole header.
+2. Find your own public IP address. In PowerShell: `Invoke-RestMethod https://api.ipify.org`. It asks a free service which address your connection comes from, and prints it (four numbers with dots, or a longer IPv6 address).
+3. Call the route twice: once plainly, and once with a fake header, `curl.exe -s -H "X-Forwarded-For: 203.0.113.7" https://example.com/<your-test-route>`. `-H` adds the fake header, as an attacker could. Replace `<your-test-route>` with your route's path.
 4. **Went well:** the chosen entry is your real IP both times, and never `203.0.113.7`. Then remove the route.
    - **Keep one log line for good:** whenever your site refuses a request by its address, log the address it picked. A wrong choice then shows up at once.
 5. **The window** can be closed afterwards.
@@ -753,13 +800,13 @@ Either way, App Hosting builds your site in the cloud in the same way, and the n
 
 With automatic rollouts on (Section 6), **every push to `main` deploys.**
 
-1. Change your code, and commit in GitHub Desktop.
+1. Change your code, and commit in GitHub Desktop (press the **Windows key**, type `GitHub Desktop`, and press **Enter**): in the **Changes** tab, type a short description in the **Summary** box at the bottom left, and press **Commit to main**.
 2. Press **Push origin**.
-3. App Hosting starts a rollout within a minute or so. Watch the backend's **Rollouts** tab, or the check beside the commit on GitHub.
+3. App Hosting starts a rollout within a minute or so. Watch the backend's **Rollouts** tab in the Firebase console, or the check beside the commit on GitHub (github.com, in your repository's list of commits).
 
 If you work on a separate branch, it reaches the live site only when it's merged into `main` and pushed (5.2, step 2).
 
-**Confirm the new version is live.** Have your site serve a small `version.json`, such as `{"version":"1.4.2"}`, with the version written in at build time. Then, in PowerShell, ask for it until it changes:
+**Confirm the new version is live.** Have your site serve a small `version.json`, such as `{"version":"1.4.2"}`, with the version written in at build time. Then, in PowerShell on your PC (press the **Windows key**, type `powershell`, and press **Enter**), ask for it until it changes. Change `1.4.2` to the version you just pushed, and `https://example.com` to your site. Paste the whole block at once, and press **Enter** if it doesn't start by itself:
 
 ```powershell
 $want = '1.4.2'
@@ -776,10 +823,15 @@ if ($live -eq $want) { "Live: $want" }
 else { "Still $live after 10 minutes. Check the rollout." }
 ```
 
+- `$want` is the version you're waiting for, and `$site` your site's address.
+- The `do { … } while` loop asks for `version.json` every 15 seconds (`Start-Sleep -Seconds 15`), for up to 10 minutes (`$deadline`).
+- `try { … } catch { … }` keeps it going if one request fails.
+- The last two lines print whether it went live.
+
 The `?t=` part makes each request new, so a cached answer can't fool it. On one site, a push showed up live about 150 to 210 seconds later.
 
 - **Went well:** `Live: 1.4.2`.
-- **`Still 1.4.1 after 10 minutes`:** the rollout hasn't finished or has failed. Check the backend's **Rollouts** tab.
+- **`Still 1.4.1 after 10 minutes`:** the rollout hasn't finished or has failed. Check the backend's **Rollouts** tab in the Firebase console.
 - **The window:** keep it open while it waits. Closing it, or pressing **Ctrl+C**, only stops the checking, not the rollout.
 
 ### 10.2 Release from Antigravity
@@ -788,7 +840,7 @@ The `?t=` part makes each request new, so a cached answer can't fool it. On one 
 
 #### Set up once
 
-1. **Open your project's folder** in Antigravity: the same folder you published in Section 5.
+1. **Open your project's folder** in Antigravity: the same folder you published in Section 5. (Unsure of the menu name; in most code editors it's **File**, then **Open Folder**.)
 2. **Open a terminal** in Antigravity: press `` Ctrl+` `` (`` Cmd+` `` on a Mac).
 3. **Install the Firebase CLI**, and check its version. Firebase's steps for Antigravity ask for 15.10.0 or later:
 
@@ -797,18 +849,29 @@ The `?t=` part makes each request new, so a cached answer can't fool it. On one 
    firebase --version
    ```
 
+   `npm install -g firebase-tools` installs the Firebase CLI for your whole computer (`-g` means global, not just this folder). `firebase --version` prints the version you now have.
+   - **Went well:** a version number, `15.10.0` or higher.
+   - **`firebase` is not recognized, or command not found:** open a new terminal and try `firebase --version` again (see [Troubleshooting](#16-troubleshooting)).
+   - **The terminal:** keep it open. The next steps use it.
+
 4. **Sign in.** Run `firebase login`, and sign in, in the browser that opens, with the Google account that owns your Firebase project. Then run `firebase projects:list`: your project should be in the list.
+   - `firebase login` signs the CLI in to your Google account. It may first ask whether Firebase may collect usage and error reports (unsure of the exact wording): either answer works, and **No** sends nothing.
+   - **Went well:** it says `Success! Logged in as`, then your email address.
+   - `firebase projects:list` lists the Firebase projects that account can use, with their IDs.
 5. **Link the folder to your backend:**
 
    ```bash
    firebase init apphosting
    ```
 
-   Answer its questions:
+   `firebase init apphosting` sets up this folder to deploy to App Hosting. Answer its questions:
+   - **"Are you ready to proceed?"** It may ask this first (unsure whether it always does). **Yes** goes on; **No** stops without changing anything.
    - **Project:** choose **Use an existing project**, and pick yours.
    - **Create or link:** choose **Link to an existing backend**, and pick the backend from Section 6 (for example `my-site`). Don't create a new one: your domains are on this one.
    - **Root directory:** `/`, the same as in Section 6.
    - **"File apphosting.yaml already exists. Overwrite?":** answer **No**, the default. Yes replaces your settings from 4.5 with a blank template.
+
+   **Went well:** it ends with `Firebase initialization complete!`.
 
    This writes two small files: `firebase.json`, which says which backend to deploy to, and `.firebaserc`, which says which project. Neither holds a secret, so commit both.
 
@@ -816,13 +879,18 @@ The companion guide, [Building Firebase Apps in Google Antigravity IDE](https://
 
 #### Deploy from the terminal
 
+In Antigravity's terminal, in your project's folder:
+
 ```bash
 firebase deploy --only apphosting
 ```
 
 - **The first time,** the CLI says your backend is linked to a repository on GitHub, and asks **"Are you sure you want to deploy your local source?"** Answer **Yes**. It saves your answer in `firebase.json` (`"alwaysDeployFromSource": true`), so it won't ask again.
-- **Watch it** in the terminal, and in the backend's **Rollouts** tab, where the new rollout appears. A deploy from your folder takes about as long as one from GitHub.
+- **Watch it** in the terminal, and in the Firebase console, in the backend's **Rollouts** tab, where the new rollout appears. A deploy from your folder takes about as long as one from GitHub.
 - **`--only apphosting` sends just the site.** A plain `firebase deploy` also deploys everything else that `firebase.json` lists, such as Firestore rules.
+- **Went well:** it finishes without an error and returns to the prompt, and the new rollout appears in the **Rollouts** tab.
+- **`Skipping deployment of backend(s)`, or permission denied (403):** see [Troubleshooting](#16-troubleshooting).
+- **The terminal:** keep it open until it's back at the prompt.
 
 What gets sent:
 - **Your folder as it is on your disk,** including changes you haven't committed or pushed.
@@ -835,13 +903,13 @@ The first deploy from your computer, in a region, sets up a storage bucket for t
 
 Antigravity's agent can run the same deploy for you. It knows Firebase's steps best with Firebase's agent skills installed (see the companion guide's Section 2).
 
-1. Open the **Agent** pane. If it's hidden, click the **Toggle Agent** icon at the top of the window.
+1. In Antigravity, open the **Agent** pane. If it's hidden, click the **Toggle Agent** icon at the top of the window.
 2. Ask it to publish, and name your backend, so it doesn't make a new one:
 
    > *Publish my app to my existing App Hosting backend `my-site`. Don't create a new backend.*
 
 3. The agent asks before it runs `firebase deploy`. Read the command it shows you, then choose **Yes**.
-4. Check the result in the backend's **Rollouts** tab, not only in the chat.
+4. Check the result in the Firebase console, in the backend's **Rollouts** tab, not only in the chat.
 
 Keep Antigravity set to ask you before it runs commands. A setting that runs every command without asking (**Turbo**, or **Always Proceed**) also lets the agent change your live site without asking.
 
@@ -856,7 +924,7 @@ This builds a branch or a commit that's already on GitHub, without a new push. I
   firebase apphosting:rollouts:create my-site --git-branch main
   ```
 
-  For an earlier commit, use `--git-commit` and the commit's ID instead. With neither, it asks you which branch.
+  It builds the `main` branch of the backend `my-site`, from GitHub. For an earlier commit, use `--git-commit` and the commit's ID instead. With neither, it asks you which branch. **Went well:** `Successfully created a new rollout!`.
 
 A rollout like this builds what's on GitHub, not what's in your folder. Push first.
 
@@ -873,7 +941,7 @@ A rollout like this builds what's on GitHub, not what's in your folder. Push fir
 - **Yes, if pushing is how you mostly release.** It's the simplest: every push releases, and every live version is a commit on GitHub. Use Antigravity for the odd release you need before you push, then push the same change straight after.
 - **No, if you want to choose when each release happens.** Pushes then only store your code on GitHub. You release with **Create rollout**, from GitHub, or with `firebase deploy --only apphosting`, from your folder.
 
-To change it: open your backend, then **Settings**, then **Deployment**, and turn automatic rollouts off (or back on). The same page changes the live branch.
+To change it, in the Firebase console: open your backend, then **Settings**, then **Deployment**, and turn automatic rollouts off (or back on). The same page changes the live branch.
 
 **Which to use when:**
 
@@ -887,27 +955,32 @@ To change it: open your backend, then **Settings**, then **Deployment**, and tur
 
 ### 10.4 Undo a bad release
 
-- **Fastest: roll back.** Open the backend's **Rollouts** tab. Open the three-dot menu on an earlier rollout, choose **Roll back to this build**, and confirm. It reuses that build as it was, without building again.
-- **Or rebuild an older commit.** Choose **Create rollout**, then **Earlier commit**, and enter the commit's ID. This builds the old code again, with today's settings and secrets.
+- **Fastest: roll back.** In the Firebase console, open the backend's **Rollouts** tab. Open the three-dot menu on an earlier rollout (the one for the last release that worked: find it by its commit message or its time), choose **Roll back to this build**, and confirm. It reuses that build as it was, without building again.
+- **Or rebuild an older commit.** Choose **Create rollout**, then **Earlier commit**, and enter the commit's ID (in GitHub Desktop's **History** tab, right-click the commit and choose **Copy SHA**). This builds the old code again, with today's settings and secrets.
 
 Then fix or revert the code on GitHub too. With automatic rollouts on, the next push to `main` rolls out again, on top of your rollback.
 
 **A rollout can fail even when the build worked.** One push's rollout failed with code 13, "The service has encountered an internal error. Please try again later", although its build log ended with `DONE`. No new version went live, so the site kept serving the previous one and nothing broke.
 - **How you notice:** `version.json` still shows the old version 10 minutes or more after a push (10.1), and the backend's **Rollouts** tab shows the newest rollout as failed.
 - **Retrying that rollout doesn't work.** It's refused with `BUILD_FAILED`, because the failed rollout can't be reused.
-- **The fix:** build and roll out the same commit afresh. In PowerShell, using the commit's full ID:
+- **The fix:** build and roll out the same commit afresh. In PowerShell on your PC (press the **Windows key**, type `powershell`, and press **Enter**), using the commit's full ID:
 
 ```powershell
 firebase apphosting:rollouts:create <backend-id> --git-commit <full-commit-id> `
     --force --project <project-id>
 ```
 
+- `<backend-id>` is your backend's name (for example `my-site`), and `<project-id>` your project's ID.
+- `<full-commit-id>` is the commit's full ID: in GitHub Desktop's **History** tab, right-click the commit and choose **Copy SHA**.
+- `--force` skips the command's confirmation question **(unsure)**.
+- The backtick (`` ` ``) at the end of the first line carries the command on to the next line.
 - **Went well:** `Successfully created a new rollout!`. The site was live a few minutes later; check with the loop in 10.1.
+- **`Failed to authenticate, have you run firebase login?`:** run `firebase login` (10.2), then try again.
 - **The window** can be closed once it's back at the prompt. The build carries on in the cloud.
 
 ### 10.5 Ship a feature switched off
 
-You can release a feature before it's ready, switched off, and turn it on later. Put the switch in `apphosting.yaml` as a plain value:
+You can release a feature before it's ready, switched off, and turn it on later. Put the switch in `apphosting.yaml`, in your project's folder, as a plain value:
 
 ```yaml
 env:
@@ -916,7 +989,7 @@ env:
 ```
 
 - **A switch the build reads is fixed when the site is built.** That includes every `NEXT_PUBLIC_` value, and anything a page built ahead of time reads. So turning it on means changing the value and rolling out again, not just editing a setting.
-- **To try it on your own computer,** build again with the switch set. Running the old build with a new value changes nothing:
+- **To try it on your own computer,** in PowerShell, build again with the switch set. Running the old build with a new value changes nothing:
 
 ```powershell
 $env:NEXT_PUBLIC_FEATURE_FRIENDS = 'on'
@@ -924,9 +997,11 @@ npm run build
 npm start
 ```
 
-- **Run it in your site's project folder** (`cd` there first if you opened a new window).
+- **Run it in your site's project folder** (`cd` there first if you opened a new window). To open PowerShell there: in File Explorer, open your project's folder, click in the address bar at the top, type `powershell`, and press **Enter**. A PowerShell window opens in that folder.
+- `$env:NEXT_PUBLIC_FEATURE_FRIENDS = 'on'` sets the switch for this window only, forgotten when it closes. `npm run build` builds the site with it, and `npm start` runs that build on your computer.
 - **Went well:** the build ends without errors, and `npm start` says it's ready on a local address such as `http://localhost:3000`, where the feature shows.
-- **The window:** keep it open while you test, because closing it stops `npm start`. Close it when you're done: the switch stays set in that window, and the next build you run there would include the feature.
+- **The build fails:** the error is near the end of the output. Fix it before you push.
+- **The window:** keep it open while you test, because closing it stops `npm start`. Close it when you're done: the switch stays set in that window, and the next build you run there would include the feature. To stop `npm start` without closing, press **Ctrl+C**.
 ---
 
 ## 11. GitHub Actions on a Private Repository
@@ -950,6 +1025,8 @@ A scheduled job that runs every 15 minutes is 96 runs a day, about **2,880 minut
 
 ### 11.2 Let one repository wake another (repository_dispatch)
 
+A workflow is a `.yml` file in the repository's `.github/workflows` folder.
+
 **In your private repository**, the receiving workflow listens for a named event, with a daily check as a safety net and a manual button:
 
 ```yaml
@@ -960,6 +1037,10 @@ on:
     - cron: '17 6 * * *'   # once a day, in case a ping is missed
   workflow_dispatch:        # a "Run workflow" button in the Actions tab
 ```
+
+- `repository_dispatch` with `types: [upstream-release]` runs the job when the other repository sends a ping named `upstream-release`.
+- `schedule` with `cron: '17 6 * * *'` runs it once a day, at 06:17 UTC.
+- `workflow_dispatch` adds a **Run workflow** button in the **Actions** tab.
 
 Treat the ping as a wake-up call only. Have the job read whatever it needs from the source itself, rather than trusting anything the ping carries.
 
@@ -991,27 +1072,30 @@ jobs:
             -d '{"event_type":"upstream-release"}'
 ```
 
+The `curl` command asks GitHub's API to send the `upstream-release` ping to your site's repository, using the token from 11.3. `-fsS` makes the step fail, with an error message, if GitHub refuses. Replace `OWNER/SITE-REPO` with your account name and your site's repository name.
+
 - **Trigger it only on events you control**, like `release`. Never `pull_request_target`, or anything else a stranger's fork could start: the token can write to your site's repository.
 - `permissions: {}` gives the workflow's own built-in token nothing it doesn't need.
 - A release published on GitHub's website, or with your own token, starts this workflow. One published by another workflow, using its built-in `GITHUB_TOKEN`, doesn't.
 
 ### 11.3 The token
 
-1. On GitHub, click your picture, then **Settings**, then **Developer settings**, then **Personal access tokens**, then **Fine-grained tokens**, then **Generate new token**.
+1. On GitHub: open your web browser, click in the address bar at the top, type `github.com`, press **Enter**, and sign in if it asks. Click your picture, then **Settings**, then **Developer settings**, then **Personal access tokens**, then **Fine-grained tokens**, then **Generate new token**.
 2. Fill it in:
    - **Name:** for example *Site release ping*.
    - **Expiration:** up to a year. Put a reminder in your calendar to renew it.
    - **Resource owner:** you.
    - **Repository access:** **Only select repositories**, then just your **site's** repository.
    - **Permissions:** under Repository permissions, **Contents: Read and write**. That's what GitHub requires to send a dispatch. "Metadata: Read" is added by itself; leave everything else alone.
-3. **Generate token** and copy it. GitHub shows it **only once**.
-4. In the **other** repository (the one sending the ping), open **Settings**, then **Secrets and variables**, then **Actions**, then **New repository secret**. Name it `SITE_DISPATCH_TOKEN` and paste the token.
+3. **Generate token** and copy it. GitHub shows it **only once**. Leave that page open until step 5.
+4. In a new tab (**Ctrl+T**), type `github.com` in the address bar, press **Enter**, and open the **other** repository (the one sending the ping) by its name. Open **Settings**, then **Secrets and variables**, then **Actions**, then **New repository secret**. Name it `SITE_DISPATCH_TOKEN` and paste the token into **Secret**, then press **Add secret**.
+5. Close the tab that showed the token (step 3).
 
 Keep the token **only** in that secret. Don't paste it into chats, notes or files.
 
 ### 11.4 If your workflow commits or opens issues
 
-A workflow that pushes to the repository or opens issues needs permission, and new personal repositories start **read-only**. In your site's repository, open **Settings**, then **Actions**, then **General**, then **Workflow permissions**, choose **Read and write permissions**, and save. Then give each workflow only what it uses, with a `permissions:` block (for example `contents: write` and `issues: write`).
+A workflow that pushes to the repository or opens issues needs permission, and new personal repositories start **read-only**. On GitHub (github.com), in your site's repository, open **Settings**, then **Actions**, then **General**, then **Workflow permissions**, choose **Read and write permissions**, and save. Then give each workflow only what it uses, with a `permissions:` block (for example `contents: write` and `issues: write`).
 
 **Test it:** in the **Actions** tab, pick the workflow, then **Run workflow**. A green run means it works.
 
@@ -1019,20 +1103,20 @@ A workflow that pushes to the repository or opens issues needs permission, and n
 
 ## 12. Signing In the GitHub Command Line
 
-The GitHub CLI (`gh`) is handy for checking runs, settings and issues without screenshots. To sign it in, in PowerShell:
+The GitHub CLI (`gh`) is handy for checking runs, settings and issues without screenshots. To sign it in, in PowerShell on your PC (press the **Windows key**, type `powershell`, and press **Enter**):
 
 ```powershell
 gh auth login
 ```
 
-Answer its questions:
+`gh auth login` starts the sign-in. If PowerShell says `gh` is not recognized, the GitHub CLI isn't installed yet (see its manual in [Sources](#17-sources)). Answer its questions:
 
-1. **Where do you use GitHub?** GitHub.com
-2. **Preferred protocol?** HTTPS
-3. **Authenticate Git with your GitHub credentials?** Yes
-4. **How would you like to authenticate?** Login with a web browser
+1. **Where do you use GitHub?** GitHub.com (the public GitHub, not a company's own GitHub server)
+2. **Preferred protocol?** HTTPS (how Git talks to GitHub; it needs no SSH key)
+3. **Authenticate Git with your GitHub credentials?** Yes (Git then uses this sign-in when you push, without asking for a password)
+4. **How would you like to authenticate?** Login with a web browser (rather than pasting a token)
 
-It shows a one-time code (like `ABCD-1234`) and opens GitHub in your browser. Paste the code, sign in if asked, and press **Authorize**. Check it with `gh auth status`.
+It shows a one-time code (like `ABCD-1234`) and opens GitHub in your browser; press **Enter** when it asks. Paste the code, sign in if asked, and press **Authorize**. Check it with `gh auth status`, which should say you're logged in to `github.com` with your account. The window can be closed afterwards: the sign-in is kept.
 
 Useful afterwards:
 
@@ -1040,6 +1124,10 @@ Useful afterwards:
 gh run list -R OWNER/SITE-REPO -L 5
 gh api repos/OWNER/SITE-REPO/actions/permissions/workflow
 ```
+
+- `gh run list -R OWNER/SITE-REPO -L 5` lists the five latest Actions runs in that repository (`-R` names the repository, `-L` the number).
+- `gh api …/actions/permissions/workflow` shows its workflow permissions setting (11.4).
+- Replace `OWNER/SITE-REPO` with your account name and repository name.
 
 ---
 
@@ -1055,7 +1143,7 @@ Cloudflare has two kinds of token:
 - **A user token** acts on your behalf. These steps make one.
 - **An account token** belongs to the account itself, so it keeps working if you leave the account. They're under **Manage account**, then **Account API tokens**. Not every Cloudflare product supports them yet; Cloudflare's account-token page lists which do.
 
-1. On the Cloudflare dashboard's home page, click the **person icon** at the top right, then **Settings**. That opens a **User settings** panel.
+1. Open the Cloudflare dashboard's home page: in your browser's address bar, type `dash.cloudflare.com`, press **Enter**, and sign in if it asks. Click the **person icon** at the top right, then **Settings**. That opens a **User settings** panel.
 
    > **Looking for My Profile, then API Tokens?** Older instructions still name that menu, but it's gone. This is the way in now.
 
@@ -1072,7 +1160,7 @@ Cloudflare has two kinds of token:
    - **Client IP address filtering:** leave it empty. The site calls Cloudflare from its host's servers, not from one fixed address of yours.
 4. Choose **Continue to summary**, then create the token.
 
-Cloudflare shows the token **only once**. Leave that page open for now (13.5 says when to close it), and don't paste the token into chats, notes or files.
+Cloudflare shows the token **only once**. Leave that page open for now (13.5 says when to close it), and don't paste the token into chats, notes or files. You copy it from this page in 13.3. Do the next steps in a **new browser tab** (**Ctrl+T**) and in PowerShell, so the token's page stays open.
 
 **Which expiry?** Both choices are reasonable; pick on purpose:
 - **No expiration** is what this setup used. The site uses this read-only token to enforce a monthly usage cap, and an expired token would stop the cap **without any warning**. A token that can only read analytics does little harm if it leaks, and you can still delete it at any time.
@@ -1080,16 +1168,18 @@ Cloudflare shows the token **only once**. Leave that page open for now (13.5 say
 
 ### 13.2 Find your account ID
 
-Many of Cloudflare's API addresses include your account ID. Click the **person icon** at the top right, then **Copy account ID**. You can also press **Ctrl+K** and search for *Copy account ID*, or find it in R2's **Account Details** box.
+Many of Cloudflare's API addresses include your account ID. In a new browser tab (**Ctrl+T**), type `dash.cloudflare.com` in the address bar and press **Enter**, so the token's page stays open. Click the **person icon** at the top right, then **Copy account ID**. You can also press **Ctrl+K** and search for *Copy account ID*, or find it in R2's **Account Details** box.
 
 ### 13.3 Store them as App Hosting secrets
 
-Save the token, and the account ID too, as App Hosting secrets. In PowerShell, in your site's project folder, run this once for each:
+Save the token, and the account ID too, as App Hosting secrets. In PowerShell on your PC, in your site's project folder, run this once for each. To open PowerShell there: in File Explorer, open your project's folder, click in the address bar at the top, type `powershell`, and press **Enter**. A PowerShell window opens in that folder. Run each line on its own, and answer its questions before the next:
 
 ```powershell
 firebase apphosting:secrets:set cloudflare-api-token --project <project-id>
 firebase apphosting:secrets:set cloudflare-account-id --project <project-id>
 ```
+
+`firebase apphosting:secrets:set` makes a secret in your project's Secret Manager, under the name you give it (`cloudflare-api-token`), and asks for its value. `--project` says which Firebase project. For the first command, copy the token from Cloudflare's token tab (13.1); for the second, copy the account ID again (13.2).
 
 It asks for the value first, then, when it creates the secret, three questions, in this order (Firebase CLI 15.29):
 
@@ -1123,6 +1213,8 @@ Then it prints how to give more people or backends access later, with `firebase 
 gcloud secrets get-iam-policy cloudflare-api-token --project <project-id>
 ```
 
+It lists who may read the secret, without showing the secret.
+
 - **Went well:** the list includes the App Hosting service accounts (their addresses include `firebase-app-hosting` or `firebaseapphosting`).
 - **They're missing:** grant access, then roll out again:
 
@@ -1131,6 +1223,8 @@ firebase apphosting:secrets:grantaccess cloudflare-api-token --backend <backend-
     --project <project-id>
 ```
 
+- It lets your backend (`<backend-id>`, its name, for example `my-site`) read the secret. The backtick at the end of the first line carries the command on to the next line.
+- **Went well:** `Successfully set IAM bindings`.
 - **The window** can be closed afterwards.
 
 If your repository doesn't name them yet, add them to `apphosting.yaml` yourself:
@@ -1149,7 +1243,7 @@ The account ID names your account rather than unlocking it, so it could also be 
 - **The next rollout picks them up.** Push to `main`, or deploy (Section 10).
 - **Made a secret some other way,** such as in the Google Cloud console? Give the backend access with `firebase apphosting:secrets:grantaccess cloudflare-api-token --backend <backend-id>`.
 
-**A secret your site makes up itself,** such as a key for signing its own tokens, never needs pasting or showing. Generate it into a temporary file, store it with `--data-file`, and delete the file. Run it from your home folder rather than your project's, so nothing can edit your `apphosting.yaml`:
+**A secret your site makes up itself,** such as a key for signing its own tokens, never needs pasting or showing. Generate it into a temporary file, store it with `--data-file`, and delete the file. Run it in PowerShell, from your home folder rather than your project's, so nothing can edit your `apphosting.yaml` (press the **Windows key**, type `powershell`, and press **Enter**; a new window starts in your home folder):
 
 ```powershell
 Set-Location ~
@@ -1166,6 +1260,12 @@ finally {
 }
 ```
 
+- `Set-Location ~` moves to your home folder.
+- `$file = …` makes a random file name in your temporary folder.
+- The next two lines fill 32 bytes with random values from Windows' secure generator.
+- `WriteAllText` saves them to the file as text (Base64).
+- `--data-file $file` reads the value from that file, so you never see or paste it. Replace `my-signing-key` with your secret's name, and `<project-id>` with your project's ID.
+- `finally { Remove-Item $file }` deletes the file even if the command fails. `Remove-Item` deletes it outright; it doesn't go to the Recycle Bin.
 - **It asks the same questions as above:** **Production**, **Yes** to granting access, and **No** to adding it to `apphosting.yaml` if your repository already names it, or will in a separate commit.
 - **Went well:** `Created new secret ...`, `Created new secret version .../versions/1`, and `Successfully set IAM bindings`.
 - **Check it:** `gcloud secrets versions list my-signing-key --project <project-id>` shows version `1` as `enabled`.
@@ -1174,11 +1274,13 @@ finally {
 
 ### 13.4 Check each value was saved
 
-This shows the secret's versions without showing the value:
+In PowerShell, this shows the secret's versions without showing the value:
 
 ```powershell
 firebase apphosting:secrets:describe cloudflare-api-token --project <project-id>
 ```
+
+It lists the secret's versions and their states.
 
 - **Went well:** the newest version's state is **ENABLED**.
 - **Says the secret isn't found:** check the name and `--project` match the ones you used in 13.3.
@@ -1186,7 +1288,7 @@ firebase apphosting:secrets:describe cloudflare-api-token --project <project-id>
 
 ### 13.5 Test the stored token, then close Cloudflare's page
 
-Test with the value read back from the secret store, not a fresh paste. A pass then proves the saved value itself is right. This uses the Google Cloud CLI (the [Cloud Run guide](https://github.com/ImmuneMoon/Cloud-Run-Server-with-a-Custom-Domain) installs it); run `gcloud auth login` first if it asks you to sign in.
+Test with the value read back from the secret store, not a fresh paste. A pass then proves the saved value itself is right. In PowerShell on your PC, this uses the Google Cloud CLI (the [Cloud Run guide](https://github.com/ImmuneMoon/Cloud-Run-Server-with-a-Custom-Domain) installs it); run `gcloud auth login` first if it asks you to sign in.
 
 ```powershell
 $token = gcloud secrets versions access latest `
@@ -1199,6 +1301,10 @@ try {
 finally { Remove-Variable token, headers }
 ```
 
+- `gcloud secrets versions access latest` reads the newest saved value into `$token`, without printing it.
+- `$headers` puts it in the `Authorization` header, as Cloudflare's API expects.
+- `Invoke-RestMethod` asks Cloudflare's token-check address about it, and `Select-Object -ExpandProperty result` shows just the answer.
+- `finally { Remove-Variable token, headers }` clears the token from the window, even if the check fails.
 - **Went well:** a `status` of **active**.
 - **An error such as `(400) Bad Request` or `(401) Unauthorized`:** Cloudflare refused the stored token, so it was saved wrong or in part. Save it again (13.3) and test again.
 - **`Reauthentication failed. cannot prompt during non-interactive execution`:** run `gcloud auth login` in a normal PowerShell window, then test again. Closing that window later doesn't sign you out.
@@ -1208,14 +1314,16 @@ For an account token, use `https://api.cloudflare.com/client/v4/accounts/<accoun
 
 **When to close Cloudflare's token page:** only after this test passes. Nothing else needs it, and Cloudflare never shows that token again.
 
+**Last step: once the test passes, close the tab that showed the token.**
+
 **Closed it too early, and the test fails?** Nothing is lost:
 1. In Cloudflare's **API tokens** list, delete the token.
 2. Create a new one the same way (13.1).
-3. Save it again with `firebase apphosting:secrets:set cloudflare-api-token`, pasting with a right-click, and test again.
+3. Back in PowerShell, save it again with `firebase apphosting:secrets:set cloudflare-api-token`, pasting with a right-click, and test again.
 
 ### 13.6 Replace the token later
 
-When a token expires or leaks: make a new one (13.1), run `firebase apphosting:secrets:set cloudflare-api-token` again and accept a new version, roll out, test (13.5), and only then delete the old token in Cloudflare.
+When a token expires or leaks: make a new one in Cloudflare (13.1), run `firebase apphosting:secrets:set cloudflare-api-token` again in PowerShell and accept a new version, roll out, test (13.5), and only then delete the old token in Cloudflare.
 
 ---
 
@@ -1227,11 +1335,13 @@ These steps set up one job with the Google Cloud CLI (`gcloud`); the [Cloud Run 
 
 **Why the terminal rather than the console:** the commands are exact, and their output shows every setting, so you can check the job afterwards. The Cloud console's **Cloud Scheduler** page works too.
 
-**Sign in first, if `gcloud` asks you to:**
+**In PowerShell on your PC (press the **Windows key**, type `powershell`, and press **Enter**), sign in first, if `gcloud` asks you to:**
 
 ```powershell
 gcloud auth login
 ```
+
+`gcloud auth login` signs the Google Cloud CLI in to your Google account.
 
 - **Went well:** your browser opens; sign in with the project owner's Google account. The window then shows `You are now logged in as [...]` and `Your current project is [...]`.
 - **Closing the window doesn't sign you out.** The sign-in is kept for later windows.
@@ -1246,6 +1356,8 @@ gcloud iam service-accounts create watch-job-caller `
     --display-name "Signs the watch job's calls" --project <project-id>
 ```
 
+It makes a service account (a Google account for a program) named `watch-job-caller`, with a readable name (`--display-name`), in your project. The backtick at the end of the first line carries the command on to the next line.
+
 - **Went well:** `Created service account [watch-job-caller].`, with its email address.
 - **Says it already exists:** you made it before. Carry on.
 - **`PERMISSION_DENIED`:** you're signed in as an account that can't manage the project. Sign in as its Owner (`gcloud auth login`).
@@ -1258,6 +1370,8 @@ gcloud iam service-accounts create watch-job-caller `
 ```powershell
 gcloud services enable cloudscheduler.googleapis.com --project <project-id>
 ```
+
+It switches on the Cloud Scheduler service for your project.
 
 - **Went well:** after a few seconds it says the operation finished successfully, or returns to the prompt with no error if it was already on.
 - **The window** can be closed afterwards.
@@ -1274,6 +1388,13 @@ gcloud scheduler jobs create http watch-job --location us-east4 `
 gcloud scheduler jobs pause watch-job --location us-east4 --project <project-id>
 ```
 
+- `jobs create http watch-job` makes a job named `watch-job` that calls a web address. `--location us-east4` is the Google region it lives in.
+- `--schedule` and `--time-zone` say when it runs.
+- `--uri` and `--http-method POST` say which address it calls, and how.
+- `--oidc-service-account-email` and `--oidc-token-audience` say which account signs each call, and for which address.
+- `--attempt-deadline 120s` gives each call two minutes, and `--max-retry-attempts 1` retries a failed call once.
+- `jobs pause` pauses the job.
+- Replace `https://example.com/api/jobs/watch` with your job's address, and `<project-id>` with your project's ID.
 - **A new job starts enabled.** Its first run can be only minutes away. If your site's address isn't ready yet, for example because the feature is still switched off (**Section 10.5**), pause the job straight away, as above.
 - **The schedule** is the usual five-field cron format. `*/15 * * * *` means every 15 minutes.
 - **The audience** is the address the token is made for. Set it to the job's address, and have your site check it (14.4).
@@ -1288,6 +1409,8 @@ gcloud scheduler jobs describe watch-job --location us-east4 --project <project-
     --format "value(state,schedule,httpTarget.oidcToken.audience)"
 ```
 
+`--format "value(…)"` prints just those settings, on one line.
+
 - **Went well:** one line, `PAUSED  */15 * * * *  https://example.com/api/jobs/watch`.
 - **`ENABLED`** instead of `PAUSED`: the pause didn't run. Run the pause command again.
 - **`NOT_FOUND`:** the name or `--location` doesn't match the create command.
@@ -1299,6 +1422,8 @@ gcloud scheduler jobs describe watch-job --location us-east4 --project <project-
 gcloud scheduler jobs resume watch-job --location us-east4 --project <project-id>
 gcloud scheduler jobs run watch-job --location us-east4 --project <project-id>
 ```
+
+`resume` switches the job on, and `run` runs it once now.
 
 - **Went well:** the resume prints `Job has been resumed.` The run prints **nothing** at all, which is normal for a run that was started.
 - **Did the run work?** Ask the job:
@@ -1441,11 +1566,13 @@ Sometimes you want a small, plain page on its own subdomain, such as `pay.exampl
 
 ### 15.1 Create a second Hosting site
 
-In PowerShell, in your project's folder:
+In PowerShell on your PC, in your project's folder (in File Explorer, open your project's folder, click in the address bar at the top, type `powershell`, and press **Enter**. A PowerShell window opens in that folder):
 
 ```powershell
 firebase hosting:sites:create my-pay-page --project <project-id>
 ```
+
+It makes a second Firebase Hosting site, `my-pay-page`, in your project. Replace `my-pay-page` with a name of your own.
 
 - **Went well:** it reports the new site, served at `my-pay-page.web.app`.
 - **The name is taken:** site IDs are shared by everyone using Firebase. Try another.
@@ -1453,7 +1580,7 @@ firebase hosting:sites:create my-pay-page --project <project-id>
 
 ### 15.2 Add it to firebase.json, beside App Hosting
 
-Put the static site's files in their own folder, such as `pay-site`, and add a `hosting` block next to your existing `apphosting` block:
+On your PC, in your project's folder, put the static site's files in their own folder, such as `pay-site`, and in `firebase.json` (open it in your code editor; it's in your project's folder, from 10.2) add a `hosting` block next to your existing `apphosting` block:
 
 ```json
 {
@@ -1480,9 +1607,13 @@ Put the static site's files in their own folder, such as `pay-site`, and add a `
 
 ### 15.3 Deploy it
 
+Back in PowerShell, in your project's folder:
+
 ```powershell
 firebase deploy --only hosting:my-pay-page
 ```
+
+It uploads the `pay-site` folder to the `my-pay-page` site.
 
 - **Went well:** it ends with `Deploy complete!` and the site's `Hosting URL`.
 - **`--only hosting:my-pay-page` deploys just the static site.** `--only apphosting` still deploys just your app, so the two never ship together by accident.
@@ -1492,11 +1623,11 @@ firebase deploy --only hosting:my-pay-page
 
 Hosting asks for less than App Hosting (**Section 7**):
 
-1. In the Firebase console, open **Hosting**, and use the **site picker** to choose the new site, not your project's default one.
+1. In the Firebase console (console.firebase.google.com), open **Hosting**, and use the **site picker** to choose the new site, not your project's default one.
 2. Choose **Add custom domain**, and enter the subdomain, such as `pay.example.com`.
 3. Leave **Redirect … to an existing website** unticked, and choose **Continue**.
 4. **Quick setup** shows **one** record: a **CNAME** from `pay` to `my-pay-page.web.app`. There's no A, TXT or `_acme-challenge` record, unlike App Hosting. (An **Advanced** setup mode also exists.) **Verify** and **Close for now** are both there; you can close the dialog while you add the record.
-5. In Cloudflare, add the CNAME as **DNS only** (grey cloud), as in **Section 7.2**.
+5. **Switch to Cloudflare** (a separate website, at dash.cloudflare.com), open your domain, then **DNS**, then **Records**, then **Add record**, and add the CNAME as **DNS only** (grey cloud), as in **Section 7.2**.
 
 **How long it took here:**
 - The new record showed in Cloudflare's dashboard at once, but **Cloudflare's own nameservers took about 8½ minutes to serve it.** Other records in the domain answered normally meanwhile, so nothing was wrong.
@@ -1504,11 +1635,13 @@ Hosting asks for less than App Hosting (**Section 7**):
 - It moved on to **Minting certificate**, and HTTPS worked, with a valid certificate, **about 26 minutes** after the record was added.
 - **Before then, HTTPS fails with a certificate name mismatch,** while plain `http://` already redirects (301). That's expected while the certificate is being made.
 
-To check the record is public yet:
+To check the record is public yet, in PowerShell:
 
 ```powershell
 Resolve-DnsName pay.example.com -Type CNAME -Server 1.1.1.1
 ```
+
+It asks Cloudflare's public DNS service for the `pay` CNAME record.
 
 - **Went well:** a row whose `NameHost` is `my-pay-page.web.app`.
 - **Only an `SOA` row, with no `CNAME` row:** it isn't public yet. Wait a few minutes and try again.
@@ -1556,7 +1689,6 @@ Resolve-DnsName pay.example.com -Type CNAME -Server 1.1.1.1
 | No **My Profile**, then **API Tokens** menu in Cloudflare | Cloudflare moved it | Person icon at the top right, then **Settings**, **API credentials**, **API tokens** (13.1) |
 | `firebase apphosting:secrets:set` fails with HTTP 400, **"Secret Payload cannot be empty"** | **Ctrl+V** pasted nothing into the hidden prompt | Run it again, paste with a single right-click, and accept a new version (13.3) |
 | The site's server gets **undefined** for a secret | The backend can't read it, or there's been no rollout since it was added | Check `apphosting.yaml` names it, run `firebase apphosting:secrets:grantaccess`, then roll out (13.3) |
-
 | The console says **"The project does not exist or you do not have permission to list apps in the project"** | Your browser's active Google account isn't the project's owner | Switch accounts with the account switcher (the owner's account may open under `/u/1/`). Or add the other account under **Project settings** > **Users and permissions** > **Add member**, role **Owner**; it shows **Invited to Owner** until that account accepts the email |
 | Cloudflare's **Add record** saved the wrong type (CAA instead of CNAME, or TLSA instead of TXT) | The type menu is a searchable list, and a click can land on its neighbour | Type the record type into the open list, then check it before saving |
 | A new subdomain's HTTPS gives a **certificate name mismatch**, while `http://` already redirects | Its certificate isn't made yet | Wait. One took about 26 minutes from adding the record (**Section 15.4**) |

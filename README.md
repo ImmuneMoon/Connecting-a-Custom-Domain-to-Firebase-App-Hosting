@@ -1091,22 +1091,33 @@ firebase apphosting:secrets:set cloudflare-api-token --project <project-id>
 firebase apphosting:secrets:set cloudflare-account-id --project <project-id>
 ```
 
-It asks the same questions each time:
+It asks for the value first, then, when it creates the secret, three questions, in this order (Firebase CLI 15.29):
 
 1. **The value.** The prompt hides what you type.
 
    > **Ctrl+V often pastes nothing here.** The command then fails with HTTP 400, **"Secret Payload cannot be empty".**
 
    Paste with a **single right-click** instead, then press **Enter**. The empty try still created the secret, so if it failed, run the same command again, paste with a right-click, and accept adding a **new version**.
-2. **"Is this secret for production or only local testing?":** **Production**, for your live site.
-3. **Grant your backend's service account access:** **Yes**.
-4. **"Would you like to add this secret to apphosting.yaml?":** **No** if your repository already names the secret, or a branch you'll merge will. A **Yes** edits the `apphosting.yaml` in whatever folder PowerShell is in. Answer **Yes** only when you're setting up a fresh project from its own folder.
+2. **"Is this secret for production or only local testing?"**
+   - **Production** (the default): for your live site. It goes on to the next two questions.
+   - **Local testing only:** for running the site on your own PC with the emulators. It asks instead for the email addresses of the people who may read the secret, and offers to add it to `apphosting.emulator.yaml`. Your live site can't read it. Chose it by mistake? Run `firebase apphosting:secrets:grantaccess cloudflare-api-token --backend <backend-id>`.
+3. **"To use this secret, your backend's service account must be granted access. Would you like to grant access now?"**
+   - **Yes:** your site can read the secret. With one backend, it doesn't ask which: it grants that one.
+   - **No:** your site can't read it until you run `grantaccess` as above. A build that uses it fails until then.
+   - **With several backends,** it asks instead whether to grant access to all of them, or which of their service accounts to choose (**Space** to tick, **Enter** to confirm).
+4. **"Would you like to add this secret to apphosting.yaml?"**
+   - **Yes:** your site uses the secret from its next deploy. It edits the `apphosting.yaml` of the project in the folder you're in. If there's none, it asks where to keep one, then which environment variable name to use.
+   - **No:** your repository already names the secret, or a later commit will add it on purpose. Until then the secret is saved, but unused.
+   - **It skips this question** if that `apphosting.yaml` already names the secret.
+
+
+Then it prints how to give more people or backends access later, with `firebase apphosting:secrets:grantaccess cloudflare-api-token`. Its hint says `--email`, but the command's own option is `--emails` **(unsure whether both work)**; `--backend <backend-id>` is the same in both.
 
 - **Went well:** it ends with `Successfully set IAM bindings on secret cloudflare-api-token` (or the account ID's name), and returns to the prompt.
 - **`HTTP Error: 400, Secret Payload cannot be empty`:** nothing was pasted. Run it again and paste with a right-click (step 1).
 - **The window** can be closed once it's back at the prompt. The value went straight to Secret Manager; nothing is left in the window.
 
-**Check the backend can read the secret, after every `secrets:set`.** If the first try failed at the empty paste, it stopped before granting access, and the second run only added a version. It can also happen with no failure at all: one `secrets:set` created the secret but skipped all its usual questions, and so never granted access. The cause isn't known **(unsure)**, so check after every `secrets:set`. In one setup, that showed up much later: the next build failed with code 9, "Error resolving secret version ... Please ensure the secret exists ... and that your App Hosting backend has access". Check now:
+**Check the backend can read the secret, after every `secrets:set`.** If the first try failed at the empty paste, it stopped before granting access, and the second run only added a version. **The command asks its questions only when it creates the secret.** If the secret already exists, from an earlier try or made some other way, it only adds the new value, and grants nothing. That's the likely reason one `secrets:set` once skipped every question with no failure at all **(unsure)**, so check after every `secrets:set`. In one setup, that showed up much later: the next build failed with code 9, "Error resolving secret version ... Please ensure the secret exists ... and that your App Hosting backend has access". Check now:
 
 ```powershell
 gcloud secrets get-iam-policy cloudflare-api-token --project <project-id>
